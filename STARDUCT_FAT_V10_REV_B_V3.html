@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<title>STARDUCT VAV FAT CALCULATOR – V10 REV B</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+:root{--navy:#0d1f3c;--navy2:#162d52;--blue:#1a4a8a;--accent:#e8541e;--accent2:#f07840;--gold:#f5b731;--green:#16a34a;--red:#dc2626;--slate:#64748b;--light:#f1f5f9;--white:#ffffff;--border:#cbd5e1;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:#e8ecf4;color:#1e293b;min-height:100vh;padding:12px;}
+.app{max-width:1320px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.18);}
+.header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#1e4a8a 100%);padding:14px 28px;display:flex;align-items:center;gap:18px;border-bottom:3px solid var(--accent);}
+.header-title{font-size:20px;font-weight:700;color:#fff;letter-spacing:.5px;line-height:1.2;}
+.header-sub{font-size:11px;color:rgba(255,255,255,.65);margin-top:3px;font-family:var(--mono);}
+.header-badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:7px 12px;text-align:right;flex-shrink:0;}
+.header-badge-v{font-size:16px;font-weight:700;color:var(--gold);font-family:var(--mono);}
+.header-badge-cert{font-size:10px;color:rgba(255,255,255,.55);margin-top:2px;}
+.lang-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:5px;color:#fff;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--sans);transition:all .15s;margin-left:8px;white-space:nowrap;}
+.lang-btn:hover{background:rgba(255,255,255,.22);}
+.lang-btn.active{background:var(--accent);border-color:var(--accent);}
+.stepbar{background:var(--navy);padding:0 28px;display:flex;align-items:stretch;gap:0;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto;}
+.stepbar-item{display:flex;align-items:center;gap:8px;padding:11px 16px 11px 12px;cursor:pointer;white-space:nowrap;border:none;background:transparent;color:rgba(255,255,255,.35);font-family:var(--sans);font-size:12px;font-weight:600;position:relative;transition:all .2s;border-bottom:3px solid transparent;}
+.stepbar-item:hover{color:rgba(255,255,255,.7);}
+.stepbar-item.active{color:#fff;border-bottom:3px solid var(--accent);background:rgba(255,255,255,.05);}
+.stepbar-item.done{color:rgba(255,255,255,.65);}
+.stepbar-item.done .step-num{background:var(--green);}
+.stepbar-item.active .step-num{background:var(--accent);}
+.step-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.body-wrap{display:flex;min-height:600px;}
+.info-sidebar{width:250px;flex-shrink:0;background:#f8fafc;border-right:1px solid var(--border);padding:16px 14px;display:flex;flex-direction:column;gap:12px;}
+.main-content{flex:1;padding:20px 24px;overflow:auto;}
+.sidebar-section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--slate);margin-bottom:6px;}
+.info-field{margin-bottom:7px;}
+.info-field label{display:block;font-size:11px;color:var(--slate);margin-bottom:3px;font-weight:600;}
+.info-field input,.info-field select{width:100%;padding:5px 7px;font-size:12px;border-radius:4px;border:1px solid var(--border);font-family:var(--sans);background:#fff;}
+.info-field input:focus,.info-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,84,30,.15);}
+.sidebar-divider{height:1px;background:var(--border);margin:2px 0;}
+.spec-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px dashed #e2e8f0;}
+.spec-label{font-size:11px;color:var(--slate);}
+.spec-value{font-size:12px;font-weight:600;color:var(--navy);font-family:var(--mono);}
+.spec-value.highlight{color:var(--accent);font-size:13px;}
+.step-panel{display:none;}
+.step-panel.active{display:block;}
+.section-hd{font-size:15px;font-weight:700;color:var(--navy);padding-bottom:8px;border-bottom:2px solid var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.section-hd-badge{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.5px;}
+.info-callout{background:#eff6ff;border-left:4px solid #3b82f6;padding:10px 13px;font-size:12.5px;color:#1e40af;border-radius:0 4px 4px 0;margin-bottom:12px;}
+.warn-callout{background:#fff7ed;border-left:4px solid var(--accent);padding:10px 13px;font-size:12.5px;color:#9a3412;border-radius:0 4px 4px 0;margin-bottom:12px;}
+.success-callout{background:#f0fdf4;border-left:4px solid var(--green);padding:10px 13px;font-size:12.5px;color:#14532d;border-radius:0 4px 4px 0;margin-bottom:12px;}
+.step-card{display:flex;gap:10px;padding:9px 11px;background:#fff;border:1px solid #dbeafe;border-radius:6px;margin-bottom:7px;}
+.step-card-num{min-width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;margin-top:1px;}
+.step-card-body strong{font-size:12px;color:var(--navy);display:block;margin-bottom:3px;}
+.step-card-body p{font-size:11.5px;color:#334155;line-height:1.6;margin:0;}
+.data-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px;}
+.data-table th{background:var(--navy);color:#fff;padding:7px 9px;font-weight:600;text-align:center;font-size:11px;letter-spacing:.3px;border:1px solid var(--navy2);}
+.data-table td{border:1px solid #dde6f0;padding:5px 7px;vertical-align:middle;}
+.data-table tr:nth-child(even) td{background:#f8fafc;}
+.data-table tr:hover td{background:#f0f6ff;}
+input[type="number"],input[type="text"],input[type="date"],select{width:100%;padding:5px 7px;font-size:12.5px;border-radius:4px;border:1px solid #cbd5e1;font-family:var(--sans);background:#fff;transition:border-color .15s;}
+input:focus,select:focus{outline:none;border-color:var(--accent);background:#fffaf8;}
+input.inp-entry{background:#fffde7!important;border-color:#fbbf24!important;}
+input.inp-result{background:#ecfdf5!important;border-color:#86efac!important;color:#166534;font-weight:600;}
+input.inp-locked{background:#fff7ed!important;border-color:var(--accent2)!important;color:#9a3412;font-weight:700;cursor:not-allowed;}
+.pass-badge{display:inline-block;background:#dcfce7;color:#166534;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;border:1px solid #86efac;}
+.fail-badge{display:inline-block;background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;border:1px solid #fca5a5;}
+.pending-badge{display:inline-block;background:#f1f5f9;color:#64748b;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;border:1px solid #cbd5e1;}
+.fat-verdict{border-radius:8px;padding:14px 18px;margin:14px 0;display:flex;align-items:center;gap:14px;font-size:16px;font-weight:700;}
+.fat-verdict.pass{background:#dcfce7;border:2px solid #4ade80;color:#14532d;}
+.fat-verdict.fail{background:#fee2e2;border:2px solid #f87171;color:#7f1d1d;}
+.fat-verdict.pending{background:#f1f5f9;border:2px solid #cbd5e1;color:#64748b;font-size:13px;}
+.belimo-entry{background:linear-gradient(135deg,#0d1f3c,#162d52);border-radius:8px;padding:14px 18px;margin:12px 0;display:flex;align-items:center;gap:14px;}
+.belimo-entry-icon{font-size:26px;flex-shrink:0;}
+.belimo-entry-text{flex:1;}
+.belimo-entry-title{font-size:11px;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+.belimo-entry-value{font-size:24px;font-weight:700;color:var(--gold);font-family:var(--mono);}
+.belimo-entry-label{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:12px 0;}
+.summary-card{background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:11px 13px;}
+.summary-card .sc-label{font-size:10px;color:var(--slate);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px;}
+.summary-card .sc-value{font-size:19px;font-weight:700;font-family:var(--mono);color:var(--navy);}
+.summary-card.accent{border-color:var(--accent);}
+.summary-card.accent .sc-value{color:var(--accent);}
+.summary-card.green{border-color:var(--green);}
+.summary-card.green .sc-value{color:var(--green);}
+.btn-group{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;}
+button{cursor:pointer;font-family:var(--sans);}
+.btn{border:none;border-radius:5px;padding:8px 16px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
+.btn-primary{background:linear-gradient(135deg,var(--accent) 0%,#c0390a 100%);color:#fff;}
+.btn-primary:hover{box-shadow:0 4px 12px rgba(232,84,30,.4);transform:translateY(-1px);}
+.btn-secondary{background:#fff;color:var(--navy);border:2px solid var(--navy);}
+.btn-secondary:hover{background:#f0f6ff;}
+.btn-success{background:linear-gradient(135deg,#16a34a,#14532d);color:#fff;}
+.btn-success:hover{box-shadow:0 4px 12px rgba(22,163,74,.35);transform:translateY(-1px);}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#d97706);color:var(--navy);}
+.btn-gold:hover{box-shadow:0 4px 12px rgba(245,183,49,.4);transform:translateY(-1px);}
+.btn-pdf{background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;}
+.btn-pdf:hover{box-shadow:0 4px 12px rgba(124,58,237,.4);transform:translateY(-1px);}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+.rpt-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:4px;}
+.rpt-table td,.rpt-table th{border:1px solid #cbd5e1;padding:5px 8px;}
+.rpt-lbl{background:#f1f5f9;font-weight:600;color:#374151;width:22%;font-size:11px;}
+.rpt-val{background:#fff;color:#0f172a;font-family:var(--mono);font-size:12px;}
+.rpt-pass{background:#dcfce7!important;font-weight:800;color:#14532d!important;}
+.rpt-fail{background:#fee2e2!important;font-weight:800;color:#991b1b!important;}
+.rpt-section-title{font-size:13px;font-weight:700;color:var(--navy);background:#e8f0fe;padding:5px 10px;margin:12px 0 0;border-left:4px solid var(--accent);border-radius:0 4px 4px 0;}
+.chart-wrap{border:1px solid var(--border);border-radius:6px;padding:12px;background:#f8fafc;margin:12px 0;max-height:300px;}
+.formula-box{background:#f8fafc;border:1px solid #e2e8f0;border-left:3px solid #94a3b8;padding:9px 11px;font-family:var(--mono);font-size:11.5px;color:#475569;border-radius:0 4px 4px 0;margin:9px 0 12px;line-height:1.9;}
+/* PDF PROFESSIONAL OUTPUT */
+#pdf-root{display:none;}
+@media print{
+  @page{margin:12mm 14mm;size:A4 portrait;}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  body{background:white!important;margin:0;padding:0;}
+  .app{display:none!important;}
+  #pdf-root{display:block!important;}
+}/* PDF page styles */
+.pdf-page{width:100%;font-family:'IBM Plex Sans',Arial,sans-serif;font-size:10.5px;color:#1e293b;page-break-after:always;}
+.pdf-page:last-child{page-break-after:auto;}
+.pdf-header{background:#0d1f3c;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #e8541e;}
+.pdf-header-left h1{font-size:15px;font-weight:800;color:#fff;margin-bottom:2px;}
+.pdf-header-left p{font-size:8.5px;color:rgba(255,255,255,.6);font-family:monospace;}
+.pdf-header-badge{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:5px 10px;text-align:right;}
+.pdf-header-badge .ver{font-size:13px;font-weight:700;color:#f5b731;font-family:monospace;}
+.pdf-header-badge .cert{font-size:8px;color:rgba(255,255,255,.5);margin-top:1px;}
+.pdf-section-title{font-size:10.5px;font-weight:700;color:#0d1f3c;background:#e8f0fe;padding:3px 10px;margin:8px 0 3px;border-left:4px solid #e8541e;border-radius:0 3px 3px 0;}
+.pdf-table{width:100%;border-collapse:collapse;font-size:9.5px;margin-bottom:6px;}
+.pdf-table th{background:#0d1f3c;color:#fff;padding:4px 6px;font-weight:600;text-align:center;font-size:9px;}
+.pdf-table td{border:1px solid #cbd5e1;padding:3px 5px;vertical-align:middle;}
+.pdf-table tr:nth-child(even) td{background:#f8fafc;}
+.pdf-lbl{background:#f1f5f9;font-weight:600;color:#374151;width:22%;}
+.pdf-val{background:#fff;font-family:monospace;}
+.pdf-pass{background:#dcfce7!important;font-weight:800;color:#14532d!important;text-align:center;}
+.pdf-fail{background:#fee2e2!important;font-weight:800;color:#991b1b!important;text-align:center;}
+.pdf-pending{text-align:center;color:#64748b;}
+.pdf-verdict-pass{background:#dcfce7;border:2px solid #4ade80;color:#14532d;border-radius:6px;padding:8px 14px;font-size:12px;font-weight:800;margin:6px 0;}
+.pdf-verdict-fail{background:#fee2e2;border:2px solid #f87171;color:#7f1d1d;border-radius:6px;padding:8px 14px;font-size:12px;font-weight:800;margin:6px 0;}
+.pdf-signrow{display:flex;gap:8px;margin-top:8px;}
+.pdf-signbox{flex:1;border:1px solid #cbd5e1;border-radius:5px;padding:7px;}
+.pdf-signbox-title{font-size:8.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.pdf-signline{border-bottom:1px solid #94a3b8;height:32px;margin-bottom:3px;}
+.pdf-signname{font-size:8.5px;color:#94a3b8;}
+.pdf-footer{text-align:center;font-size:7.5px;color:#94a3b8;padding:5px 0 2px;border-top:1px solid #e2e8f0;margin-top:8px;}
+.pdf-cal-box{background:#0d1f3c;border-radius:6px;padding:8px 14px;display:flex;align-items:center;gap:12px;margin:6px 0;}
+.pdf-cal-label{font-size:8.5px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+.pdf-cal-value{font-size:18px;font-weight:700;color:#f5b731;font-family:monospace;}
+.pdf-info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:4px 0 6px;}
+.pdf-info-cell{background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:4px 7px;}
+.pdf-info-cell .lbl{font-size:8px;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px;}
+.pdf-info-cell .val{font-size:10px;font-weight:600;color:#0d1f3c;font-family:monospace;}
+.pdf-row2col{display:flex;gap:10px;align-items:flex-start;}
+.pdf-col-left{flex:1;}
+.pdf-col-right{width:43%;flex-shrink:0;}
+.pdf-chart-box{border:1px solid #e2e8f0;border-radius:4px;padding:6px 6px 3px;background:#f8fafc;}
+.pdf-info-table td{border:1px solid #dde6f0;padding:3px 7px;font-size:9.5px;}
+.pdf-lbl2{background:#eef2f8;font-weight:700;color:#374151;white-space:nowrap;font-size:9px;text-transform:uppercase;letter-spacing:.3px;}
+.pdf-val2{background:#fff;font-family:monospace;font-size:9.5px;}
+.pdf-cal-item{text-align:center;}
+.pdf-cal-sep{width:1px;background:rgba(255,255,255,.15);margin:0 8px;align-self:stretch;}
+@media(max-width:900px){.body-wrap{flex-direction:column;}.info-sidebar{width:100%;border-right:none;border-bottom:1px solid var(--border);}.summary-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div style="flex:1">
+    <div class="header-title" id="h-title">STARDUCT VAV FAT CALCULATOR</div>
+    <div class="header-sub" id="h-sub">Active VAV Calibration Workflow · Factory Acceptance Test · AHRI 880 · SD-FAT-LMV-002 Rev B</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+    <button class="lang-btn active" id="btn-vi" onclick="setLang('vi')">🇻🇳 VI</button>
+    <button class="lang-btn" id="btn-en" onclick="setLang('en')">🇺🇸 EN</button>
+  </div>
+  <div class="header-badge" style="margin-left:12px">
+    <div class="header-badge-v">V10 REV B</div>
+    <div class="header-badge-cert">AHRI 880 · ISO 9001 · LMV-BAC-001</div>
+  </div>
+</div>
+
+<!-- STEPBAR -->
+<div class="stepbar" id="stepbar">
+  <button class="stepbar-item active" id="stab1" onclick="goStep(1)">
+    <span class="step-num" id="snum1">1</span> <span class="t" data-vi="Thông tin & Model" data-en="Info & Model">Thông tin & Model</span>
+  </button>
+  <div style="width:1px;background:rgba(255,255,255,.1);margin:10px 0;flex-shrink:0"></div>
+  <button class="stepbar-item" id="stab2" onclick="goStep(2)">
+    <span class="step-num" id="snum2">2</span> <span class="t" data-vi="Chuẩn bị & Kiểm tra" data-en="Preparation">Chuẩn bị & Kiểm tra</span>
+  </button>
+  <div style="width:1px;background:rgba(255,255,255,.1);margin:10px 0;flex-shrink:0"></div>
+  <button class="stepbar-item" id="stab3" onclick="goStep(3)">
+    <span class="step-num" id="snum3">3</span> <span class="t" data-vi="Active VAV Calibration" data-en="Active VAV Calibration">Active VAV Calibration</span>
+  </button>
+  <div style="width:1px;background:rgba(255,255,255,.1);margin:10px 0;flex-shrink:0"></div>
+  <button class="stepbar-item" id="stab4" onclick="goStep(4)">
+    <span class="step-num" id="snum4">4</span> <span class="t" data-vi="FAT 5 Điểm" data-en="FAT 5-Point">FAT 5 Điểm</span>
+  </button>
+  <div style="width:1px;background:rgba(255,255,255,.1);margin:10px 0;flex-shrink:0"></div>
+  <button class="stepbar-item" id="stab5" onclick="goStep(5)">
+    <span class="step-num" id="snum5">5</span> <span class="t" data-vi="Kết quả & Biên bản" data-en="Results & Report">Kết quả & Biên bản</span>
+  </button>
+  <div style="width:1px;background:rgba(255,255,255,.1);margin:10px 0;flex-shrink:0"></div>
+  <button class="stepbar-item" id="stab6" onclick="goStep(6)" style="background:linear-gradient(135deg,#166534,#15803d)">
+    <span class="step-num" id="snum6" style="background:#166534">?</span> <span class="t" data-vi="Hướng Dẫn SOP" data-en="SOP Guide">Hướng Dẫn SOP</span>
+  </button>
+</div>
+
+<!-- BODY -->
+<div class="body-wrap">
+
+<!-- SIDEBAR -->
+<div class="info-sidebar">
+  <div>
+    <div class="sidebar-section-title t" data-vi="Thông tin FAT" data-en="FAT Information">Thông tin FAT</div>
+    <div class="info-field"><label class="t" data-vi="Ngày kiểm tra" data-en="Test Date">Ngày kiểm tra</label><input type="date" id="testDate"/></div>
+    <div class="info-field"><label class="t" data-vi="Kỹ thuật viên FAT" data-en="FAT Technician">Kỹ thuật viên FAT</label><input type="text" id="technician" placeholder="Họ và tên"/></div>
+    <div class="info-field"><label>QA/QC Engineer</label><input type="text" id="qa-engineer" placeholder="Họ và tên"/></div>
+    <div class="info-field"><label class="t" data-vi="Dự án" data-en="Project">Dự án</label><input type="text" id="project" placeholder="Tên dự án"/></div>
+    <div class="info-field"><label class="t" data-vi="Tag thiết bị" data-en="Equipment Tag">Tag thiết bị</label><input type="text" id="device-tag" placeholder="VAV-AHU1-001"/></div>
+    <div class="info-field"><label class="t" data-vi="Khách hàng" data-en="Customer">Khách hàng</label><input type="text" id="customer" placeholder="Tên công ty"/></div>
+  </div>
+  <div class="sidebar-divider"></div>
+  <div>
+    <div class="sidebar-section-title">Model Specifications</div>
+    <div class="spec-row"><span class="spec-label">Model</span><span class="spec-value" id="sb-model">—</span></div>
+    <div class="spec-row"><span class="spec-label">Inlet (mm)</span><span class="spec-value" id="sb-dn">—</span></div>
+    <div class="spec-row"><span class="spec-label">V'nom (m³/h)</span><span class="spec-value highlight" id="sb-vnom">—</span></div>
+    <div class="spec-row"><span class="spec-label">V'max (m³/h)</span><span class="spec-value" id="sb-vmax">—</span></div>
+    <div class="spec-row"><span class="spec-label">V'min (m³/h)</span><span class="spec-value" id="sb-vmin">—</span></div>
+    <div class="spec-row"><span class="spec-label">dp típ. @ V'nom</span><span class="spec-value" id="sb-dpnom">—</span></div>
+    <div class="spec-row"><span class="spec-label">K_nom típ.</span><span class="spec-value" id="sb-knom">—</span></div>
+  </div>
+  <div class="sidebar-divider"></div>
+  <div>
+    <div class="sidebar-section-title t" data-vi="Trạng thái Calibration" data-en="Calibration Status">Trạng thái Calibration</div>
+    <div class="spec-row"><span class="spec-label">dp@V'nom_Cal</span><span class="spec-value" id="sb-dpcal">—</span></div>
+    <div class="spec-row"><span class="spec-label">K_nom (cal)</span><span class="spec-value" id="sb-kafter">—</span></div>
+    <div class="spec-row"><span class="spec-label t" data-vi="Calibration" data-en="Calibration">Calibration</span><span class="spec-value" id="sb-calstatus">—</span></div>
+  </div>
+  <div class="sidebar-divider"></div>
+  <div>
+    <div class="sidebar-section-title t" data-vi="Trạng thái FAT" data-en="FAT Status">Trạng thái FAT</div>
+    <div id="fat-sidebar-status" style="font-size:11.5px;color:#64748b;line-height:1.7;" class="t" data-vi="Chưa bắt đầu FAT" data-en="FAT not started">Chưa bắt đầu FAT</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+
+<!-- ═══ STEP 1 ═══ -->
+<div class="step-panel active" id="panel1">
+  <div class="section-hd">
+    <span class="section-hd-badge">STEP 1</span>
+    <span class="t" data-vi="Thông Tin Thiết Bị & Chọn Model" data-en="Equipment Info & Model Selection">Thông Tin Thiết Bị & Chọn Model</span>
+  </div>
+  <div class="info-callout t" data-vi="Chọn model SVAV-S → tool tự điền các thông số V'nom, V'max, V'min, dải dp điển hình và K_nom. Kiểm tra lại thông số trên Belimo PC-Tool khớp với đơn hàng trước khi tiến hành." data-en="Select SVAV-S model → tool auto-fills V'nom, V'max, V'min, typical dp range and K_nom. Verify parameters in Belimo PC-Tool match the order before proceeding.">
+    Chọn model SVAV-S → tool tự điền các thông số V'nom, V'max, V'min, dải dp điển hình và K_nom. Kiểm tra lại thông số trên Belimo PC-Tool khớp với đơn hàng trước khi tiến hành.
+  </div>
+  <table class="data-table">
+    <thead><tr>
+      <th style="width:35%" class="t" data-vi="Thông số" data-en="Parameter">Thông số</th>
+      <th class="t" data-vi="Giá trị" data-en="Value">Giá trị</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><strong class="t" data-vi="Chọn Model VAV" data-en="Select VAV Model">Chọn Model VAV</strong></td><td>
+        <select id="modelSelect" onchange="loadModel()">
+          <option value="" class="t" data-vi="-- Chọn model SVAV-S --" data-en="-- Select SVAV-S model --">-- Chọn model SVAV-S --</option>
+          <option value="SVAV-S-04">SVAV-S-04 · Ø102 mm (4") · V'nom=292 · V'max=292 · V'min=58 m³/h</option>
+          <option value="SVAV-S-05">SVAV-S-05 · Ø127 mm (5") · V'nom=456 · V'max=456 · V'min=91 m³/h</option>
+          <option value="SVAV-S-06">SVAV-S-06 · Ø152 mm (6") · V'nom=657 · V'max=657 · V'min=131 m³/h</option>
+          <option value="SVAV-S-07">SVAV-S-07 · Ø178 mm (7") · V'nom=900 · V'max=900 · V'min=180 m³/h</option>
+          <option value="SVAV-S-08">SVAV-S-08 · Ø203 mm (8") · V'nom=1167 · V'max=1167 · V'min=233 m³/h</option>
+          <option value="SVAV-S-09">SVAV-S-09 · Ø229 mm (9") · V'nom=1483 · V'max=1483 · V'min=297 m³/h</option>
+          <option value="SVAV-S-10">SVAV-S-10 · Ø254 mm (10") · V'nom=1824 · V'max=1824 · V'min=365 m³/h</option>
+          <option value="SVAV-S-12">SVAV-S-12 · Ø305 mm (12") · V'nom=2627 · V'max=2627 · V'min=525 m³/h</option>
+          <option value="SVAV-S-14">SVAV-S-14 · Ø356 mm (14") · V'nom=3575 · V'max=3575 · V'min=715 m³/h</option>
+          <option value="SVAV-S-16">SVAV-S-16 · Ø406 mm (16") · V'nom=4670 · V'max=4670 · V'min=934 m³/h</option>
+        </select>
+      </td></tr>
+      <tr><td class="t" data-vi="Serial Number Actuator" data-en="Actuator Serial Number">Serial Number Actuator</td><td><input type="text" id="actuator-sn" placeholder="SN từ Belimo PC-Tool"/></td></tr>
+      <tr><td>Firmware Version</td><td><input type="text" id="firmware-ver" placeholder="vx.xx"/></td></tr>
+      <tr><td class="t" data-vi="Giao tiếp BMS" data-en="BMS Interface">Giao tiếp BMS</td><td>
+        <select id="bms-type">
+          <option value="BACnet MS/TP">BACnet MS/TP</option>
+          <option value="Modbus RTU">Modbus RTU</option>
+          <option value="Standalone">Standalone</option>
+        </select>
+      </td></tr>
+    </tbody>
+  </table>
+  <div style="margin-bottom:10px"><strong style="font-size:13px;color:var(--navy)" class="t" data-vi="Thông số model đã chọn:" data-en="Selected model specifications:">Thông số model đã chọn:</strong></div>
+  <table class="data-table" id="model-spec-table" style="display:none">
+    <thead><tr>
+      <th>Model</th><th class="t" data-vi="Đường kính" data-en="Inlet Diameter">Đường kính</th>
+      <th>V'nom (m³/h)</th><th>V'max (m³/h)</th><th>V'min (m³/h)</th>
+      <th class="t" data-vi="dp típ. (Pa)" data-en="dp typ. (Pa)">dp típ. (Pa)</th>
+      <th>K_nom típ.</th>
+    </tr></thead>
+    <tbody><tr>
+      <td id="t1-model" style="text-align:center;font-weight:700;color:var(--navy);font-family:var(--mono)">—</td>
+      <td id="t1-dn" style="text-align:center">—</td>
+      <td id="t1-vnom" style="text-align:center;font-weight:700;color:var(--accent)">—</td>
+      <td id="t1-vmax" style="text-align:center">—</td>
+      <td id="t1-vmin" style="text-align:center">—</td>
+      <td id="t1-dp" style="text-align:center">—</td>
+      <td id="t1-k" style="text-align:center">—</td>
+    </tr></tbody>
+  </table>
+  <div class="warn-callout" id="s1-check-belimo" style="display:none">
+    ⚠ <span class="t" data-vi="Xác nhận trên Belimo PC-Tool: VAV Configuration →" data-en="Confirm on Belimo PC-Tool: VAV Configuration →">Xác nhận trên Belimo PC-Tool: VAV Configuration →</span>
+    V'nom = <strong id="s1-vnom-confirm">—</strong> m³/h &nbsp;|&nbsp; V'max = <strong id="s1-vmax-confirm">—</strong> m³/h &nbsp;|&nbsp; V'min = <strong id="s1-vmin-confirm">—</strong> m³/h.
+    <span class="t" data-vi="Nếu lệch → cập nhật trên PC-Tool trước khi tiếp tục." data-en="If mismatch → update in PC-Tool before proceeding.">Nếu lệch → cập nhật trên PC-Tool trước khi tiếp tục.</span>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" id="btn1-next" onclick="goStep(2)" disabled>
+      <span class="t" data-vi="✔ Xác nhận → Tiến hành Chuẩn bị" data-en="✔ Confirm → Proceed to Preparation">✔ Xác nhận → Tiến hành Chuẩn bị</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ STEP 2 ═══ -->
+<div class="step-panel" id="panel2">
+  <div class="section-hd">
+    <span class="section-hd-badge">STEP 2</span>
+    <span class="t" data-vi="Checklist Chuẩn Bị Trước FAT" data-en="Pre-FAT Preparation Checklist">Checklist Chuẩn Bị Trước FAT</span>
+  </div>
+  <div class="info-callout">
+    <span class="t" data-vi="Hoàn thành toàn bộ checklist trước khi tiến hành Calibration. Mọi hạng mục phải đạt PASS." data-en="Complete all checklist items before Calibration. All items must PASS.">
+    Hoàn thành toàn bộ checklist trước khi tiến hành Calibration. Mọi hạng mục phải đạt PASS.</span>
+  </div>
+  <div class="btn-group" style="margin-bottom:8px">
+    <button class="btn btn-secondary" onclick="selectAllChecklist()" style="font-size:12px;padding:6px 14px">
+      ✅ <span class="t" data-vi="Tick tất cả PASS" data-en="Select All PASS">Tick tất cả PASS</span>
+    </button>
+    <button class="btn" style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;font-size:12px;padding:6px 14px" onclick="resetChecklist()">
+      🔄 <span class="t" data-vi="Reset" data-en="Reset">Reset</span>
+    </button>
+  </div>
+  <table class="data-table">
+    <thead><tr>
+      <th style="width:5%">#</th>
+      <th style="width:42%" class="t" data-vi="Hạng mục kiểm tra" data-en="Inspection Item">Hạng mục kiểm tra</th>
+      <th class="t" data-vi="Tiêu chí PASS" data-en="PASS Criteria">Tiêu chí PASS</th>
+      <th style="width:14%" class="t" data-vi="Kết quả" data-en="Result">Kết quả</th>
+    </tr></thead>
+    <tbody id="checklist-tbody"></tbody>
+  </table>
+  <div id="checklist-status" class="warn-callout" style="display:none">
+    ⚠ <span class="t" data-vi="Còn hạng mục FAIL/Chưa kiểm tra. Hoàn thành tất cả trước khi tiếp tục." data-en="Some items FAIL or not checked. Complete all before continuing.">Còn hạng mục FAIL/Chưa kiểm tra. Hoàn thành tất cả trước khi tiếp tục.</span>
+  </div>
+  <div id="checklist-ok" class="success-callout" style="display:none">
+    ✅ <span class="t" data-vi="Tất cả hạng mục PASS – Sẵn sàng tiến hành Calibration." data-en="All items PASS – Ready for Calibration.">Tất cả hạng mục PASS – Sẵn sàng tiến hành Calibration.</span>
+  </div>
+  <div class="info-callout" style="margin-top:8px">
+    <strong class="t" data-vi="Kết nối phần mềm:" data-en="Software connection:">Kết nối phần mềm:</strong>
+    <span class="t" data-vi="Cắm ZTH EU vào service plug → Mở Belimo PC-Tool v3.16 → [Connect] → Xác nhận nhận diện LMV-BAC-001. LED 1 (xanh) phải sáng liên tục." data-en="Insert ZTH EU into service plug → Open Belimo PC-Tool v3.16 → [Connect] → Confirm LMV-BAC-001 detected. LED 1 (green) must stay lit.">
+    Cắm ZTH EU vào service plug → Mở Belimo PC-Tool v3.16 → [Connect] → Xác nhận nhận diện LMV-BAC-001. LED 1 (xanh) phải sáng liên tục.</span>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="goStep(1)">← <span class="t" data-vi="Quay lại Step 1" data-en="Back to Step 1">Quay lại Step 1</span></button>
+    <button class="btn btn-primary" id="btn2-next" onclick="goStep(3)" disabled>
+      ✔ <span class="t" data-vi="Checklist PASS → Tiến hành Calibration" data-en="Checklist PASS → Proceed to Calibration">Checklist PASS → Tiến hành Calibration</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ STEP 3 ═══ -->
+<div class="step-panel" id="panel3">
+  <div class="section-hd">
+    <span class="section-hd-badge">STEP 3</span>
+    Active VAV Calibration
+  </div>
+  <div class="warn-callout">
+    ⚠ <span class="t" data-vi="QUAN TRỌNG: Cánh van PHẢI MỞ 100% (Full Open) trong suốt quá trình Calibration. Quạt VFD điều chỉnh đến V'nom. KHÔNG điều chỉnh góc cánh." data-en="CRITICAL: Damper MUST be 100% FULL OPEN during Calibration. VFD fan adjusted to V'nom. DO NOT adjust damper angle.">QUAN TRỌNG: Cánh van PHẢI MỞ 100% trong suốt quá trình Calibration. Quạt VFD điều chỉnh đến V'nom. KHÔNG điều chỉnh góc cánh.</span>
+  </div>
+  <div style="background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:12px">
+    <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px" class="t" data-vi="QUY TRÌNH CALIBRATION – Thực hiện tuần tự:" data-en="CALIBRATION PROCEDURE – Follow in sequence:">QUY TRÌNH CALIBRATION – Thực hiện tuần tự:</div>
+    <div class="step-card"><div class="step-card-num">1</div><div class="step-card-body">
+      <strong class="t" data-vi="Mở menu Calibration trên PC-Tool" data-en="Open Calibration menu in PC-Tool">Mở menu Calibration trên PC-Tool</strong>
+      <p class="t" data-vi="Commissioning → Active VAV Calibration. Ghi lại dp@V'nom_Cal HIỆN TẠI (trước calibration)." data-en="Commissioning → Active VAV Calibration. Record current dp@V'nom_Cal (before calibration).">Commissioning → Active VAV Calibration. Ghi lại dp@V'nom_Cal HIỆN TẠI.</p>
+    </div></div>
+    <div class="step-card"><div class="step-card-num">2</div><div class="step-card-body">
+      <strong class="t" data-vi="🔒 ĐẶT CÁNH MỞ 100% – BẮT BUỘC" data-en="🔒 SET DAMPER TO 100% FULL OPEN – MANDATORY">🔒 ĐẶT CÁNH MỞ 100% – BẮT BUỘC</strong>
+      <p class="t" data-vi="Kiểm tra Damper Position = 100% trong Actual Values. Cánh van PHẢI full open trước khi chỉnh VFD." data-en="Verify Damper Position = 100% in Actual Values. Damper MUST be fully open before adjusting VFD.">Kiểm tra Damper Position = 100% trong Actual Values.</p>
+    </div></div>
+    <div class="step-card"><div class="step-card-num">3</div><div class="step-card-body">
+      <strong><span class="t" data-vi="Điều chỉnh VFD quạt đến V'nom ± 2%" data-en="Adjust VFD fan to V'nom ± 2%">Điều chỉnh VFD quạt đến V'nom ± 2%</span></strong>
+      <p><span class="t" data-vi="Xem Airflow absolute real-time. Chỉnh VFD từng 1Hz đến" data-en="Monitor Airflow absolute real-time. Adjust VFD 1Hz at a time to">Xem Airflow absolute real-time. Chỉnh VFD từng 1Hz đến</span> Q_actual = <strong id="s3-vnom-target">—</strong> ± 2% = [<strong id="s3-vnom-range">—</strong>] m³/h. <span class="t" data-vi="Chờ 60 giây ổn định." data-en="Wait 60 seconds for stability.">Chờ 60 giây ổn định.</span></p>
+    </div></div>
+    <div class="step-card"><div class="step-card-num">4</div><div class="step-card-body">
+      <strong class="t" data-vi="Nhấn [Start Calibration]" data-en="Press [Start Calibration]">Nhấn [Start Calibration]</strong>
+      <p class="t" data-vi="LED 2 (vàng) nhấp nháy 15–30 giây. Actuator tự đo dp → tính K_nom → lưu dp@V'nom_Cal. Hoàn tất: LED 2 tắt." data-en="LED 2 (yellow) flashes 15–30 seconds. Actuator measures dp → calculates K_nom → saves dp@V'nom_Cal. Done: LED 2 off.">LED 2 (vàng) nhấp nháy 15–30 giây. Actuator tự đo dp → lưu dp@V'nom_Cal.</p>
+    </div></div>
+    <div class="step-card"><div class="step-card-num">5</div><div class="step-card-body">
+      <strong class="t" data-vi="Đọc và xác nhận kết quả" data-en="Read and confirm results">Đọc và xác nhận kết quả</strong>
+      <p class="t" data-vi="Đọc dp@V'nom_Cal và K_nom mới từ Device Parameters. Nhập vào bảng bên dưới để xác nhận." data-en="Read new dp@V'nom_Cal and K_nom from Device Parameters. Enter in the table below to confirm.">Đọc dp@V'nom_Cal và K_nom mới từ Device Parameters. Nhập vào bảng bên dưới.</p>
+    </div></div>
+  </div>
+  <div class="formula-box">
+    K_nom = V'nom ÷ √(dp@V'nom_Cal) &nbsp;|&nbsp;
+    <span class="t" data-vi="Dải điển hình dp:" data-en="Typical dp range:">Dải điển hình dp:</span> <span id="s3-dp-range">—</span> Pa &nbsp;|&nbsp;
+    <span class="t" data-vi="Dải điển hình K_nom:" data-en="Typical K_nom range:">Dải điển hình K_nom:</span> <span id="s3-k-range">—</span>
+  </div>
+  <table class="data-table">
+    <thead><tr>
+      <th>V'nom (m³/h)</th>
+      <th>dp@V'nom_Cal (Pa)<br/><span style="font-size:9.5px;font-weight:400" class="t" data-vi="Đọc từ PC-Tool" data-en="Read from PC-Tool">Đọc từ PC-Tool</span></th>
+      <th>K_nom<br/><span style="font-size:9.5px;font-weight:400">= V'nom ÷ √dp</span></th>
+    </tr></thead>
+    <tbody><tr>
+      <td style="width:33%"><input type="number" id="cal-vnom" class="inp-locked" readonly tabindex="-1"/></td>
+      <td style="width:33%"><input type="number" id="cal-dp" class="inp-entry" placeholder="Nhập dp từ PC-Tool" oninput="calcCalibration()"/></td>
+      <td style="width:33%"><input type="number" id="cal-k" class="inp-result" readonly tabindex="-1"/></td>
+    </tr></tbody>
+  </table>
+  <div id="cal-ok-box" class="success-callout" style="display:none">
+    ✅ K_nom = <strong id="cal-k-display">—</strong> m³/h/√Pa.
+    <span class="t" data-vi="Sẵn sàng FAT 5 điểm." data-en="Ready for 5-point FAT.">Sẵn sàng FAT 5 điểm.</span>
+  </div>
+
+  <!-- hidden canvas for PDF chart generation only -->
+  <canvas id="qdpChart" style="display:none" width="600" height="280"></canvas>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="goStep(2)">← <span class="t" data-vi="Quay lại Chuẩn bị" data-en="Back to Preparation">Quay lại Chuẩn bị</span></button>
+    <button class="btn btn-primary" id="btn3-next" onclick="confirmCalibration()" disabled>
+      ✔ <span class="t" data-vi="Xác nhận Calibration → FAT 5 Điểm" data-en="Confirm Calibration → FAT 5-Point">Xác nhận Calibration → FAT 5 Điểm</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ STEP 4 ═══ -->
+<div class="step-panel" id="panel4">
+  <div class="section-hd">
+    <span class="section-hd-badge">STEP 4</span>
+    <span class="t" data-vi="FAT 5 Điểm – Đo Lưu Lượng" data-en="5-Point FAT – Airflow Measurement">FAT 5 Điểm – Đo Lưu Lượng</span>
+  </div>
+  <div class="info-callout">
+    <strong class="t" data-vi="NGUYÊN TẮC:" data-en="PRINCIPLE:">NGUYÊN TẮC:</strong>
+    <span class="t" data-vi="Quạt VFD KHÔNG thay đổi tốc độ. Bạn chỉ nhập setpoint (m³/h) vào PC-Tool. Actuator tự điều chỉnh góc cánh." data-en="VFD fan speed does NOT change. You only enter setpoint (m³/h) in PC-Tool. Actuator auto-adjusts damper angle.">Quạt VFD KHÔNG thay đổi tốc độ. Chỉ nhập setpoint vào PC-Tool. Actuator tự điều chỉnh góc cánh.</span>
+  </div>
+  <div class="warn-callout">
+    ⚠ <span class="t" data-vi="THỨ TỰ ĐO: LUÔN TỪ CAO → THẤP: 100% → 75% → 50% → 25% → V'min. KHÔNG đo ngược lại." data-en="MEASUREMENT ORDER: ALWAYS HIGH → LOW: 100% → 75% → 50% → 25% → V'min. Never measure in reverse.">THỨ TỰ ĐO: LUÔN TỪ CAO → THẤP: 100% → 75% → 50% → 25% → V'min.</span>
+  </div>
+  <div class="formula-box">
+    Q_error (%) = (Q_actual − V'setpoint) ÷ V'setpoint × 100 &nbsp;|&nbsp;
+    <span class="t" data-vi="Tiêu chí PASS: |Q_error| ≤" data-en="PASS criteria: |Q_error| ≤">Tiêu chí PASS: |Q_error| ≤</span>
+    <input type="number" id="tolerance" value="5" step="0.5" min="1" max="20" oninput="recalcFAT()" style="width:48px;display:inline;padding:2px 5px;font-size:12px">%
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:7%" class="t" data-vi="Điểm" data-en="Point">Điểm</th>
+        <th style="width:9%">% V'max</th>
+        <th style="background:#1e4a8a;width:14%">V'setpoint<br/><span style="font-size:9px;font-weight:400">(m³/h)</span></th>
+        <th style="background:#9a3412;width:14%">Q_actual<br/><span style="font-size:9px;font-weight:400" class="t" data-vi="(m³/h) – nhập" data-en="(m³/h) – enter">(m³/h) – nhập</span></th>
+        <th style="background:#2a5298;width:12%">dp_actual<br/><span style="font-size:9px;font-weight:400">(Pa)</span></th>
+        <th style="width:11%">Damper Pos.<br/><span style="font-size:9px;font-weight:400">(%)</span></th>
+        <th style="background:#166534;width:11%">K_eff<br/><span style="font-size:9px;font-weight:400">= Q/√dp</span></th>
+        <th style="width:9%">Q_error<br/><span style="font-size:9px;font-weight:400">(%)</span></th>
+        <th style="width:9%" class="t" data-vi="Kết quả" data-en="Result">Kết quả</th>
+      </tr>
+    </thead>
+    <tbody id="fat-tbody"></tbody>
+  </table>
+  <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:9px 13px;margin-bottom:12px;font-size:12px;color:#1e40af">
+    <strong class="t" data-vi="Hướng dẫn đọc từ Belimo PC-Tool:" data-en="Reading from Belimo PC-Tool:">Hướng dẫn đọc từ Belimo PC-Tool:</strong><br/>
+    • <strong>Q_actual</strong> = "Airflow absolute" (m³/h) · <strong>dp_actual</strong> = "Differential Pressure" (Pa) · <strong>Damper Pos.</strong> = "Damper Position relative" (%)<br/>
+    • <span class="t" data-vi='Chờ "State VAV Control = steady". Điểm 1–4: 60s · Điểm V'min: 90s' data-en='Wait "State VAV Control = steady". Points 1–4: 60s · V'min point: 90s'>Chờ "State VAV Control = steady". Điểm 1–4: 60s · Điểm V'min: 90s</span>
+  </div>
+  <div class="summary-grid" id="fat-summary" style="display:none">
+    <div class="summary-card"><div class="sc-label" id="lbl-measured">Điểm đã đo</div><div class="sc-value" id="fat-s-count">0/5</div></div>
+    <div class="summary-card accent"><div class="sc-label">Max |Q_error|</div><div class="sc-value" id="fat-s-maxerr">—</div></div>
+    <div class="summary-card" id="fat-s-card3"><div class="sc-label" id="lbl-conclusion">Kết luận</div><div class="sc-value" id="fat-s-verdict">—</div></div>
+  </div>
+  <div class="fat-verdict pending" id="fat-verdict-box">
+    <span class="t" data-vi="Chưa đủ dữ liệu FAT" data-en="Insufficient FAT data">Chưa đủ dữ liệu FAT</span>
+  </div>
+  <div class="chart-wrap" id="fat-chart-wrap" style="display:none"><canvas id="fatChart" height="200"></canvas></div>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="goStep(3)">← <span class="t" data-vi="Quay lại Calibration" data-en="Back to Calibration">Quay lại Calibration</span></button>
+    <button class="btn btn-primary" onclick="goStep(5)">
+      <span class="t" data-vi="✔ Xem Kết quả & Biên bản" data-en="✔ View Results & Report">✔ Xem Kết quả & Biên bản</span> →
+    </button>
+  </div>
+</div>
+
+<!-- ═══ STEP 5 ═══ -->
+<div class="step-panel" id="panel5">
+  <div class="section-hd">
+    <span class="section-hd-badge">STEP 5</span>
+    <span class="t" data-vi="Kết Quả FAT & Biên Bản Nghiệm Thu" data-en="FAT Results & Test Record">Kết Quả FAT & Biên Bản Nghiệm Thu</span>
+  </div>
+  <div class="fat-verdict pending" id="final-verdict-box">
+    <span class="t" data-vi="Chưa đủ dữ liệu FAT." data-en="Insufficient FAT data.">Chưa đủ dữ liệu FAT.</span>
+  </div>
+  <div id="report-area">
+    <div class="rpt-section-title t" data-vi="A – THÔNG TIN DỰ ÁN & THIẾT BỊ" data-en="A – PROJECT & EQUIPMENT INFO">A – THÔNG TIN DỰ ÁN & THIẾT BỊ</div>
+    <table class="rpt-table">
+      <tr><td class="rpt-lbl" class="t" data-vi="Dự án" data-en="Project">Dự án</td><td class="rpt-val" id="rpt-project">—</td><td class="rpt-lbl" class="t" data-vi="Ngày FAT" data-en="FAT Date">Ngày FAT</td><td class="rpt-val" id="rpt-date">—</td></tr>
+      <tr><td class="rpt-lbl" class="t" data-vi="Khách hàng" data-en="Customer">Khách hàng</td><td class="rpt-val" id="rpt-customer">—</td><td class="rpt-lbl">Tag</td><td class="rpt-val" id="rpt-tag">—</td></tr>
+      <tr><td class="rpt-lbl">Model VAV</td><td class="rpt-val" id="rpt-model">—</td><td class="rpt-lbl" class="t" data-vi="Đường kính" data-en="Inlet Diameter">Đường kính</td><td class="rpt-val" id="rpt-dn">—</td></tr>
+      <tr><td class="rpt-lbl">Actuator S/N</td><td class="rpt-val" id="rpt-sn">—</td><td class="rpt-lbl">Firmware</td><td class="rpt-val" id="rpt-fw">—</td></tr>
+      <tr><td class="rpt-lbl">BMS</td><td class="rpt-val" id="rpt-bms">—</td><td class="rpt-lbl" class="t" data-vi="Kỹ thuật viên" data-en="Technician">Kỹ thuật viên</td><td class="rpt-val" id="rpt-tech">—</td></tr>
+      <tr><td class="rpt-lbl">QA/QC</td><td class="rpt-val" id="rpt-qa">—</td><td class="rpt-lbl"></td><td class="rpt-val"></td></tr>
+    </table>
+    <div class="rpt-section-title t" data-vi="B – THÔNG SỐ THIẾT KẾ & CALIBRATION" data-en="B – DESIGN PARAMETERS & CALIBRATION">B – THÔNG SỐ THIẾT KẾ & CALIBRATION</div>
+    <table class="rpt-table">
+      <tr><td class="rpt-lbl">V'nom</td><td class="rpt-val" id="rpt-vnom">—</td><td class="rpt-lbl">V'max</td><td class="rpt-val" id="rpt-vmax">—</td></tr>
+      <tr><td class="rpt-lbl">V'min</td><td class="rpt-val" id="rpt-vmin">—</td><td class="rpt-lbl">dp@V'nom_Cal</td><td class="rpt-val" id="rpt-dp">—</td></tr>
+      <tr><td class="rpt-lbl">K_nom (cal)</td><td class="rpt-val" id="rpt-k">—</td><td class="rpt-lbl" class="t" data-vi="Calibration thực hiện" data-en="Calibration done">Calibration</td><td class="rpt-val" id="rpt-cal">—</td></tr>
+    </table>
+    <div class="rpt-section-title t" data-vi="C – KẾT QUẢ ĐO FAT 5 ĐIỂM" data-en="C – 5-POINT FAT MEASUREMENT RESULTS">C – KẾT QUẢ ĐO FAT 5 ĐIỂM</div>
+    <table class="rpt-table">
+      <thead>
+        <tr style="background:var(--navy);color:#fff">
+          <th class="t" data-vi="Điểm" data-en="Point">Điểm</th>
+          <th>V'setpoint (m³/h)</th>
+          <th>Q_actual (m³/h)</th>
+          <th>dp_actual (Pa)</th>
+          <th>Damper Pos. (%)</th>
+          <th>K_eff (m³/h/√Pa)</th>
+          <th>Q_error (%)</th>
+          <th class="t" data-vi="Tiêu chí" data-en="Criteria">Tiêu chí</th>
+          <th class="t" data-vi="Kết quả" data-en="Result">Kết quả</th>
+        </tr>
+      </thead>
+      <tbody id="rpt-fat-tbody"></tbody>
+    </table>
+    <div class="rpt-section-title t" data-vi="D – KẾT LUẬN" data-en="D – CONCLUSION">D – KẾT LUẬN</div>
+    <table class="rpt-table">
+      <tr><td class="rpt-lbl t" data-vi="Kết quả tổng thể" data-en="Overall Result" style="width:25%">Kết quả tổng thể</td><td id="rpt-verdict-cell" style="font-size:15px;font-weight:800;text-align:center">—</td></tr>
+      <tr><td class="rpt-lbl">Max |Q_error|</td><td class="rpt-val" id="rpt-maxerr">—</td></tr>
+      <tr><td class="rpt-lbl t" data-vi="Tiêu chuẩn áp dụng" data-en="Standard applied">Tiêu chuẩn</td><td class="rpt-val">AHRI 880 · |Q_error| ≤ ±5% tại tất cả 5 điểm</td></tr>
+    </table>
+    <div class="rpt-section-title t" data-vi="E – CHỮ KÝ XÁC NHẬN" data-en="E – SIGN-OFF">E – CHỮ KÝ XÁC NHẬN</div>
+    <table class="rpt-table">
+      <tr>
+        <th style="width:33%;background:#e2e8f0;text-align:center" class="t" data-vi="Kỹ thuật viên FAT" data-en="FAT Technician">Kỹ thuật viên FAT</th>
+        <th style="width:33%;background:#e2e8f0;text-align:center" class="t" data-vi="Bộ phận QC – STARDUCT" data-en="QC Dept – STARDUCT">Bộ phận QC – STARDUCT</th>
+        <th style="width:33%;background:#e2e8f0;text-align:center" class="t" data-vi="Khách hàng nghiệm thu" data-en="Customer Representative">Khách hàng nghiệm thu</th>
+      </tr>
+      <tr>
+        <td style="height:70px;vertical-align:bottom;padding:8px"><div style="border-bottom:1px solid #94a3b8;margin-bottom:4px;height:36px"></div><div style="font-size:10px;color:#64748b" id="rpt-tech-sig">—</div></td>
+        <td style="height:70px;vertical-align:bottom;padding:8px"><div style="border-bottom:1px solid #94a3b8;margin-bottom:4px;height:36px"></div><div style="font-size:10px;color:#64748b" id="rpt-qa-sig">—</div></td>
+        <td style="height:70px;vertical-align:bottom;padding:8px"><div style="border-bottom:1px solid #94a3b8;margin-bottom:4px;height:36px"></div><div style="font-size:10px;color:#64748b">________________________</div></td>
+      </tr>
+    </table>
+    <div style="text-align:center;font-size:10px;color:#94a3b8;padding:8px 0 4px;border-top:1px solid var(--border);margin-top:8px">
+      STARDUCT · Ngôi Sao Châu Á (NSCA) · starduct.vn · SD-FAT-LMV-002 Rev B · AHRI 880 Certified
+    </div>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="goStep(4)">← <span class="t" data-vi="Quay lại FAT 5 Điểm" data-en="Back to FAT 5-Point">Quay lại FAT 5 Điểm</span></button>
+    <button class="btn btn-gold" onclick="openPDFPreview()">🖨 <span class="t" data-vi="In Biên bản (PDF)" data-en="Print Report (PDF)">In Biên bản (PDF)</span></button>
+    <button class="btn btn-success" onclick="exportCSV()">📥 <span class="t" data-vi="Xuất CSV" data-en="Export CSV">Xuất CSV</span></button>
+  </div>
+</div>
+
+<!-- ═══ STEP 6: SOP ═══ -->
+<div class="step-panel" id="panel6">
+  <div class="section-hd">
+    <span class="section-hd-badge" style="background:#16a34a">SOP</span>
+    <span class="t" data-vi="Hướng Dẫn Quy Trình – Standard Operating Procedure" data-en="Standard Operating Procedure Guide">Hướng Dẫn Quy Trình – Standard Operating Procedure</span>
+  </div>
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:10px">
+    <div style="font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;border-bottom:1px solid #e2e8f0;padding-bottom:5px" class="t" data-vi="1. FAT vs Calibration" data-en="1. FAT vs Calibration">1. FAT vs Calibration</div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse">
+      <tr style="background:#e2e8f0">
+        <th style="padding:5px 9px;text-align:left" class="t" data-vi="Giai đoạn" data-en="Stage">Giai đoạn</th>
+        <th style="padding:5px 9px" class="t" data-vi="Ai làm" data-en="Who acts">Ai làm</th>
+        <th style="padding:5px 9px" class="t" data-vi="Điều chỉnh gì" data-en="What is adjusted">Điều chỉnh gì</th>
+        <th style="padding:5px 9px" class="t" data-vi="Mục đích" data-en="Purpose">Mục đích</th>
+      </tr>
+      <tr style="border-bottom:1px solid #e2e8f0">
+        <td style="padding:5px 9px;font-weight:600">Calibration</td>
+        <td style="padding:5px 9px;text-align:center" class="t" data-vi="KTV chỉnh VFD" data-en="Technician adjusts VFD">KTV chỉnh VFD</td>
+        <td style="padding:5px 9px;text-align:center" class="t" data-vi="Cánh 100% OPEN. VFD → V'nom" data-en="Damper 100% OPEN. VFD → V'nom">Cánh 100% OPEN. VFD → V'nom</td>
+        <td style="padding:5px 9px" class="t" data-vi="Xác định K_nom chính xác" data-en="Determine accurate K_nom">Xác định K_nom chính xác</td>
+      </tr>
+      <tr>
+        <td style="padding:5px 9px;font-weight:600">FAT 5 điểm</td>
+        <td style="padding:5px 9px;text-align:center" class="t" data-vi="Actuator tự động" data-en="Actuator automatic">Actuator tự động</td>
+        <td style="padding:5px 9px;text-align:center" class="t" data-vi="VFD cố định. Chỉ nhập setpoint" data-en="VFD fixed. Only enter setpoint">VFD cố định. Chỉ nhập setpoint</td>
+        <td style="padding:5px 9px" class="t" data-vi="Xác nhận sai số ≤ ±5%" data-en="Confirm error ≤ ±5%">Xác nhận sai số ≤ ±5%</td>
+      </tr>
+    </table>
+  </div>
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:10px">
+    <div style="font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;border-bottom:1px solid #e2e8f0;padding-bottom:5px" class="t" data-vi="2. Công thức tính toán" data-en="2. Calculation formulas">2. Công thức tính toán</div>
+    <div class="formula-box" style="margin:0">
+      Q = K_nom × √(dp_D3)<br/>
+      K_nom = V'nom ÷ √(dp@V'nom_Cal)<br/>
+      K_eff = Q_actual ÷ √(dp_actual) &nbsp;→&nbsp; <span class="t" data-vi="So sánh với K_nom để phát hiện hệ số trôi" data-en="Compare with K_nom to detect K-factor drift">K-factor đo thực tế</span><br/>
+      Q_error (%) = (Q_actual − V'setpoint) ÷ V'setpoint × 100<br/>
+      <span class="t" data-vi="Tiêu chí PASS: |Q_error| ≤ ±5% tại tất cả 5 điểm (AHRI 880)" data-en="PASS criteria: |Q_error| ≤ ±5% at all 5 points (AHRI 880)">Tiêu chí PASS: |Q_error| ≤ ±5% (AHRI 880)</span>
+    </div>
+  </div>
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:10px">
+    <div style="font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;border-bottom:1px solid #e2e8f0;padding-bottom:5px" class="t" data-vi="3. Xử lý lỗi FAT" data-en="3. FAT Troubleshooting">3. Xử lý lỗi FAT</div>
+    <table style="width:100%;font-size:11.5px;border-collapse:collapse">
+      <tr style="background:#e2e8f0">
+        <th style="padding:5px 8px;text-align:left" class="t" data-vi="Triệu chứng" data-en="Symptom">Triệu chứng</th>
+        <th style="padding:5px 8px" class="t" data-vi="Nguyên nhân" data-en="Cause">Nguyên nhân</th>
+        <th style="padding:5px 8px" class="t" data-vi="Khắc phục" data-en="Fix">Khắc phục</th>
+      </tr>
+      <tr style="border-bottom:1px solid #e2e8f0;background:#fff"><td style="padding:4px 8px" class="t" data-vi="Tất cả điểm lệch cùng chiều" data-en="All points deviate same direction">Tất cả điểm lệch cùng chiều</td><td style="padding:4px 8px;text-align:center" class="t" data-vi="K_nom sai" data-en="Wrong K_nom">K_nom sai</td><td style="padding:4px 8px" class="t" data-vi="Calibration lại" data-en="Re-calibrate">Calibration lại</td></tr>
+      <tr style="border-bottom:1px solid #e2e8f0;background:#f8fafc"><td style="padding:4px 8px" class="t" data-vi="Chỉ V'min FAIL" data-en="Only V'min FAIL">Chỉ V'min FAIL</td><td style="padding:4px 8px;text-align:center" class="t" data-vi="D3 kém nhạy ΔP thấp" data-en="D3 insensitive at low ΔP">D3 kém nhạy ΔP thấp</td><td style="padding:4px 8px" class="t" data-vi="Làm sạch D3, chờ 90s" data-en="Clean D3, wait 90s">Làm sạch D3, chờ 90s</td></tr>
+      <tr style="border-bottom:1px solid #e2e8f0;background:#fff"><td style="padding:4px 8px" class="t" data-vi="Q_actual dao động" data-en="Q_actual oscillates">Q_actual dao động</td><td style="padding:4px 8px;text-align:center" class="t" data-vi="VFD không ổn định" data-en="VFD unstable">VFD không ổn định</td><td style="padding:4px 8px" class="t" data-vi="Tăng ramp time VFD lên 20s" data-en="Increase VFD ramp time to 20s">Tăng ramp time VFD 20s</td></tr>
+      <tr style="background:#f8fafc"><td style="padding:4px 8px" class="t" data-vi="dp_actual âm hoặc = 0" data-en="dp_actual negative or zero">dp_actual âm hoặc = 0</td><td style="padding:4px 8px;text-align:center" class="t" data-vi="Nipple P+/P- ngược hoặc ống tuột" data-en="P+/P- reversed or tube detached">Nipple P+/P- ngược</td><td style="padding:4px 8px" class="t" data-vi="Hoán đổi nipple, kiểm tra ống" data-en="Swap nipples, check tubing">Hoán đổi nipple</td></tr>
+    </table>
+  </div>
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="goStep(1)">⟶ <span class="t" data-vi="Bắt đầu FAT" data-en="Start FAT">Bắt đầu FAT</span></button>
+  </div>
+</div>
+
+</div><!-- main-content -->
+</div><!-- body-wrap -->
+</div><!-- app -->
+
+<!-- ═══ PDF ROOT (hidden, shown on print) ═══ -->
+<div id="pdf-root"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// MODEL DATABASE – From STARDUCT Catalogue (Intertek AHRI 880)
+// Source: VAV_FAT_Calculator_V8_1 · starduct.vn catalogue Oct-2025
+// ═══════════════════════════════════════════════════════
+const MODEL_DB = {
+  'SVAV-S-04': { dn:'Ø102 mm (4")', D_mm:102, vnom:292, vmax:292, vmin:58,  dpMin:75, dpMax:105, kMin:28, kMax:32, kraw:27.9 },
+  'SVAV-S-05': { dn:'Ø127 mm (5")', D_mm:127, vnom:456, vmax:456, vmin:91,  dpMin:80, dpMax:115, kMin:40, kMax:48, kraw:43.3 },
+  'SVAV-S-06': { dn:'Ø152 mm (6")', D_mm:152, vnom:657, vmax:657, vmin:131, dpMin:85, dpMax:115, kMin:58, kMax:68, kraw:62.0 },
+  'SVAV-S-07': { dn:'Ø178 mm (7")', D_mm:178, vnom:900, vmax:900, vmin:180, dpMin:88, dpMax:118, kMin:80, kMax:93, kraw:83.0 },
+  'SVAV-S-08': { dn:'Ø203 mm (8")', D_mm:203, vnom:1167,vmax:1167,vmin:233, dpMin:90, dpMax:120, kMin:115,kMax:130,kraw:125.1},
+  'SVAV-S-09': { dn:'Ø229 mm (9")', D_mm:229, vnom:1483,vmax:1483,vmin:297, dpMin:95, dpMax:130, kMin:142,kMax:162,kraw:152.0},
+  'SVAV-S-10': { dn:'Ø254 mm (10")',D_mm:254, vnom:1824,vmax:1824,vmin:365, dpMin:100,dpMax:140, kMin:170,kMax:200,kraw:206.3},
+  'SVAV-S-12': { dn:'Ø305 mm (12")',D_mm:305, vnom:2627,vmax:2627,vmin:525, dpMin:110,dpMax:155, kMin:248,kMax:288,kraw:273.0},
+  'SVAV-S-14': { dn:'Ø356 mm (14")',D_mm:356, vnom:3575,vmax:3575,vmin:715, dpMin:120,dpMax:165, kMin:330,kMax:380,kraw:360.4},
+  'SVAV-S-16': { dn:'Ø406 mm (16")',D_mm:406, vnom:4670,vmax:4670,vmin:934, dpMin:130,dpMax:180, kMin:428,kMax:492,kraw:470.5},
+};
+
+// Note: V'nom = V'max (Qmax from catalogue). V'min = Vmin_mps=2 m/s × area.
+// FAT 5-point setpoints are calculated as % of V'max.
+
+const CHECKLIST_DATA = {
+  vi: [
+    { item:'Vỏ máy ZAM K27', criteria:'Không móp, nứt, trầy – nguyên vẹn bề mặt' },
+    { item:'Measuring element (D3)', criteria:'Không bẹp, không tắc – 2 nipple φ5.3mm thông thoáng' },
+    { item:'Ống Tygon kết nối D3', criteria:'Không gập, không bong – lắp chắc vào nipple' },
+    { item:'Actuator LMV-BAC-001', criteria:'Gắn chặt, kẹp trục φ6–20mm đúng – không lỏng' },
+    { item:'Vị trí lắp actuator', criteria:'3h hoặc 9h (KHÔNG lắp 6h – nguy cơ ngưng tụ nước)' },
+    { item:'Cánh van (damper)', criteria:'Quay tự do 0–95° khi manual override – không vướng' },
+    { item:'Mặt bích kết nối', criteria:'Vành bích thẳng, không méo, gasket EPDM đủ' },
+    { item:'Nhãn sản phẩm', criteria:"Đủ: Model, Serial No., DN, V'nom, V'max, V'min" },
+    { item:'LED 1 actuator (24VAC)', criteria:'Xanh lá sáng liên tục sau khi cấp 24VAC' },
+    { item:'PC-Tool kết nối', criteria:'Nhận diện đúng LMV-BAC-001, đọc được Serial Number' },
+    { item:"V'nom / V'max / V'min trên PC-Tool", criteria:'Khớp với đơn hàng và thông số model đã chọn' },
+  ],
+  en: [
+    { item:'ZAM K27 casing', criteria:'No dents, cracks, scratches – surface intact' },
+    { item:'Measuring element (D3)', criteria:'Not crushed or blocked – both φ5.3mm nipples clear' },
+    { item:'Tygon tubing connections to D3', criteria:'No kinks or detachment – firmly attached' },
+    { item:'LMV-BAC-001 actuator', criteria:'Firmly mounted, φ6–20mm shaft clamp tightened – no looseness' },
+    { item:'Actuator mounting position', criteria:'3 o\'clock or 9 o\'clock (NEVER at 6 o\'clock)' },
+    { item:'Damper blade', criteria:'Rotates freely 0–95° under manual override' },
+    { item:'Connection flange', criteria:'Flat, undistorted, EPDM gasket present' },
+    { item:'Product label', criteria:"Complete: Model, Serial No., DN, V'nom, V'max, V'min" },
+    { item:'Actuator LED 1 (24VAC)', criteria:'Green LED stays lit continuously after power supply' },
+    { item:'PC-Tool connection', criteria:'Device identified as LMV-BAC-001, Serial Number readable' },
+    { item:"V'nom / V'max / V'min in PC-Tool", criteria:'Match order specifications and selected model' },
+  ]
+};
+
+let currentModel = null;
+let calDone = false;
+let fatChart = null;
+let checklistState = {};
+let currentLang = 'vi';
+
+// ═══ LANGUAGE ═══
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btn-vi').classList.toggle('active', lang==='vi');
+  document.getElementById('btn-en').classList.toggle('active', lang==='en');
+  document.querySelectorAll('.t[data-'+lang+']').forEach(el => {
+    const val = el.getAttribute('data-'+lang);
+    if(val) el.textContent = val;
+  });
+  // Rebuild checklist with new language
+  buildChecklist();
+  // Update FAT table headers language
+  recalcFAT();
+}
+
+// ═══ NAVIGATION ═══
+function goStep(n) {
+  for(let i=1;i<=6;i++) {
+    document.getElementById('panel'+i).classList.remove('active');
+    document.getElementById('stab'+i).classList.remove('active','done');
+  }
+  document.getElementById('panel'+n).classList.add('active');
+  document.getElementById('stab'+n).classList.add('active');
+  for(let i=1;i<n;i++) document.getElementById('stab'+i).classList.add('done');
+  if(n===5) fillReport();
+}
+
+// ═══ STEP 1 ═══
+function loadModel() {
+  const key = document.getElementById('modelSelect').value;
+  if(!key) {
+    document.getElementById('model-spec-table').style.display='none';
+    document.getElementById('s1-check-belimo').style.display='none';
+    document.getElementById('btn1-next').disabled=true;
+    return;
+  }
+  const m = MODEL_DB[key];
+  currentModel = { key, ...m };
+  document.getElementById('model-spec-table').style.display='';
+  document.getElementById('t1-model').textContent=key;
+  document.getElementById('t1-dn').textContent=m.dn;
+  document.getElementById('t1-vnom').textContent=m.vnom;
+  document.getElementById('t1-vmax').textContent=m.vmax;
+  document.getElementById('t1-vmin').textContent=m.vmin;
+  document.getElementById('t1-dp').textContent=m.dpMin+'–'+m.dpMax;
+  document.getElementById('t1-k').textContent=m.kMin+'–'+m.kMax;
+  // sidebar
+  document.getElementById('sb-model').textContent=key;
+  document.getElementById('sb-dn').textContent=m.dn;
+  document.getElementById('sb-vnom').textContent=m.vnom+' m³/h';
+  document.getElementById('sb-vmax').textContent=m.vmax+' m³/h';
+  document.getElementById('sb-vmin').textContent=m.vmin+' m³/h';
+  document.getElementById('sb-dpnom').textContent=m.dpMin+'–'+m.dpMax+' Pa';
+  document.getElementById('sb-knom').textContent=m.kMin+'–'+m.kMax;
+  // belimo check
+  document.getElementById('s1-vnom-confirm').textContent=m.vnom;
+  document.getElementById('s1-vmax-confirm').textContent=m.vmax;
+  document.getElementById('s1-vmin-confirm').textContent=m.vmin;
+  document.getElementById('s1-check-belimo').style.display='';
+  document.getElementById('btn1-next').disabled=false;
+  // step3
+  document.getElementById('cal-vnom').value=m.vnom;
+  document.getElementById('s3-vnom-target').textContent=m.vnom;
+  document.getElementById('s3-vnom-range').textContent=Math.round(m.vnom*0.98)+' – '+Math.round(m.vnom*1.02);
+  document.getElementById('s3-dp-range').textContent=m.dpMin+' – '+m.dpMax;
+  document.getElementById('s3-k-range').textContent=m.kMin+' – '+m.kMax;
+  // reset cal
+  document.getElementById('cal-dp').value='';
+  document.getElementById('cal-k').value='';
+  document.getElementById('cal-ok-box').style.display='none';
+  document.getElementById('btn3-next').disabled=true;
+  buildFATTable();
+}
+
+// ═══ STEP 2 ═══
+function buildChecklist() {
+  const list = CHECKLIST_DATA[currentLang] || CHECKLIST_DATA.vi;
+  const tbody = document.getElementById('checklist-tbody');
+  tbody.innerHTML = '';
+  list.forEach((c, i) => {
+    checklistState[i] = checklistState[i] || 'pending';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="text-align:center;font-weight:700">${i+1}</td>
+      <td><strong>${c.item}</strong></td>
+      <td style="font-size:11px;color:#64748b">${c.criteria}</td>
+      <td style="text-align:center">
+        <select id="chk-sel-${i}" onchange="setChecklist(${i},this.value)" style="font-size:11px;padding:3px 5px">
+          <option value="pending" ${checklistState[i]==='pending'?'selected':''}>—</option>
+          <option value="pass" ${checklistState[i]==='pass'?'selected':''}>✅ PASS</option>
+          <option value="fail" ${checklistState[i]==='fail'?'selected':''}>❌ FAIL</option>
+        </select>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  updateChecklistStatus();
+}
+
+function selectAllChecklist() {
+  const list = CHECKLIST_DATA[currentLang] || CHECKLIST_DATA.vi;
+  list.forEach((_,i) => { checklistState[i]='pass'; });
+  buildChecklist();
+}
+
+function resetChecklist() {
+  const list = CHECKLIST_DATA[currentLang] || CHECKLIST_DATA.vi;
+  list.forEach((_,i) => { checklistState[i]='pending'; });
+  buildChecklist();
+}
+
+function setChecklist(i, val) {
+  checklistState[i] = val;
+  updateChecklistStatus();
+}
+
+function updateChecklistStatus() {
+  const list = CHECKLIST_DATA[currentLang] || CHECKLIST_DATA.vi;
+  const vals = list.map((_,i)=>checklistState[i]||'pending');
+  const allDone = vals.every(v=>v!=='pending');
+  const allPass = allDone && vals.every(v=>v==='pass');
+  document.getElementById('checklist-status').style.display = allDone&&!allPass ? '' : 'none';
+  document.getElementById('checklist-ok').style.display = allPass ? '' : 'none';
+  document.getElementById('btn2-next').disabled = !allPass;
+}
+
+// ═══ STEP 3 ═══
+function calcCalibration() {
+  if(!currentModel) return;
+  const dp = parseFloat(document.getElementById('cal-dp').value);
+  if(isNaN(dp)||dp<=0) {
+    document.getElementById('cal-k').value='';
+    document.getElementById('cal-ok-box').style.display='none';
+    document.getElementById('btn3-next').disabled=true;
+    return;
+  }
+  const k = currentModel.vnom / Math.sqrt(dp);
+  document.getElementById('cal-k').value = k.toFixed(2);
+  document.getElementById('cal-ok-box').style.display='';
+  document.getElementById('cal-k-display').textContent=k.toFixed(2);
+  document.getElementById('btn3-next').disabled=false;
+  document.getElementById('sb-dpcal').textContent=dp+' Pa';
+  document.getElementById('sb-kafter').textContent=k.toFixed(2);
+  document.getElementById('sb-calstatus').textContent='✅ K='+k.toFixed(1);
+}
+
+function confirmCalibration() {
+  const dp = parseFloat(document.getElementById('cal-dp').value);
+  if(isNaN(dp)||dp<=0) { alert(currentLang==='en'?'Please enter dp@V\'nom_Cal from PC-Tool.':'Vui lòng nhập dp@V\'nom_Cal từ PC-Tool.'); return; }
+  calDone = true;
+  goStep(4);
+}
+
+// ═══ STEP 4 ═══
+function buildFATTable() {
+  if(!currentModel) return;
+  const m = currentModel;
+  const pts = [
+    { label:currentLang==='en'?'1 – MAX':'1 – MAX', pct:'100%', setpt:m.vmax },
+    { label:'2', pct:'75%', setpt:Math.round(m.vmax*0.75) },
+    { label:'3', pct:'50%', setpt:Math.round(m.vmax*0.50) },
+    { label:'4', pct:'25%', setpt:Math.round(m.vmax*0.25) },
+    { label:currentLang==='en'?'5 – MIN':'5 – MIN', pct:"V'min", setpt:m.vmin },
+  ];
+  window._fatSetpoints = pts.map(p=>p.setpt);
+  const tbody = document.getElementById('fat-tbody');
+  tbody.innerHTML = '';
+  pts.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="text-align:center;font-weight:700;color:var(--navy)">${p.label}</td>
+      <td style="text-align:center">${p.pct}</td>
+      <td style="text-align:center;font-weight:700;color:#1e40af;font-family:var(--mono)">${p.setpt}</td>
+      <td><input type="number" id="fat-q${i}" class="inp-entry" placeholder="—" oninput="recalcFAT()" style="text-align:center"/></td>
+      <td><input type="number" id="fat-dp${i}" class="inp-entry" placeholder="—" oninput="recalcFAT()" style="text-align:center"/></td>
+      <td><input type="number" id="fat-pos${i}" class="inp-entry" placeholder="—" style="text-align:center" max="100" min="0"/></td>
+      <td id="fat-keff${i}" style="text-align:center;font-family:var(--mono);font-size:12px;background:#f0fdf4;color:#14532d;font-weight:600">—</td>
+      <td id="fat-err${i}" style="text-align:center;font-family:var(--mono)">—</td>
+      <td id="fat-res${i}" style="text-align:center">—</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function recalcFAT() {
+  if(!currentModel||!window._fatSetpoints) return;
+  const tol = parseFloat(document.getElementById('tolerance').value)||5;
+  let errors = [], passCount=0, totalFilled=0, maxErr=0;
+  for(let i=0;i<5;i++) {
+    const q = parseFloat(document.getElementById('fat-q'+i).value);
+    const dp = parseFloat(document.getElementById('fat-dp'+i).value);
+    const sp = window._fatSetpoints[i];
+    // K_eff
+    if(!isNaN(q)&&q>0&&!isNaN(dp)&&dp>0) {
+      const keff = q/Math.sqrt(dp);
+      document.getElementById('fat-keff'+i).textContent = keff.toFixed(1);
+    } else {
+      document.getElementById('fat-keff'+i).textContent = '—';
+    }
+    // Q_error
+    if(!isNaN(q)&&q>0) {
+      totalFilled++;
+      const e=(q-sp)/sp*100;
+      errors.push(e);
+      if(Math.abs(e)>maxErr) maxErr=Math.abs(e);
+      const pass=Math.abs(e)<=tol;
+      if(pass) passCount++;
+      document.getElementById('fat-err'+i).textContent=e.toFixed(2)+'%';
+      document.getElementById('fat-err'+i).style.color=pass?'#16a34a':'#dc2626';
+      document.getElementById('fat-res'+i).innerHTML=pass?'<span class="pass-badge">PASS</span>':'<span class="fail-badge">FAIL</span>';
+    } else {
+      errors.push(null);
+      document.getElementById('fat-err'+i).textContent='—';
+      document.getElementById('fat-err'+i).style.color='#64748b';
+      document.getElementById('fat-res'+i).innerHTML='<span class="pending-badge">—</span>';
+    }
+  }
+  const allFilled=totalFilled===5;
+  const allPass=allFilled&&passCount===5;
+  document.getElementById('fat-summary').style.display=totalFilled>0?'':'none';
+  document.getElementById('fat-s-count').textContent=totalFilled+'/5';
+  document.getElementById('fat-s-maxerr').textContent=totalFilled>0?maxErr.toFixed(2)+'%':'—';
+  const vb = document.getElementById('fat-verdict-box');
+  if(allFilled) {
+    if(allPass) {
+      vb.className='fat-verdict pass';
+      vb.textContent=(currentLang==='en'?'✅ FAT PASS – All 5 points |Q_error| ≤ ±':'✅ FAT PASS – Tất cả 5 điểm |Q_error| ≤ ±')+tol+'%';
+      document.getElementById('fat-s-card3').className='summary-card green';
+      document.getElementById('fat-s-verdict').textContent='✅ PASS';
+    } else {
+      vb.className='fat-verdict fail';
+      vb.textContent=(currentLang==='en'?'❌ FAT FAIL – Points exceeded ±':'❌ FAT FAIL – Có điểm vượt ±')+tol+'%';
+      document.getElementById('fat-s-card3').className='summary-card accent';
+      document.getElementById('fat-s-verdict').textContent='❌ FAIL';
+    }
+  } else {
+    vb.className='fat-verdict pending';
+    vb.textContent=currentLang==='en'?'Awaiting FAT data...':'Đang chờ dữ liệu FAT...';
+    document.getElementById('fat-s-card3').className='summary-card';
+    document.getElementById('fat-s-verdict').textContent='—';
+  }
+  if(totalFilled>0) updateFATChart(errors,tol);
+  updateFATSidebar(passCount,totalFilled,maxErr,tol,allFilled);
+}
+
+function updateFATChart(errors, tol) {
+  document.getElementById('fat-chart-wrap').style.display='';
+  const labels = currentLang==='en'
+    ? ['Pt 1 (100%)','Pt 2 (75%)','Pt 3 (50%)','Pt 4 (25%)','Pt 5 (V\'min)']
+    : ['Điểm 1 (100%)','Điểm 2 (75%)','Điểm 3 (50%)','Điểm 4 (25%)','Điểm 5 (V\'min)'];
+  const data = errors.map(e=>e===null?null:parseFloat(e.toFixed(2)));
+  const colors = errors.map(e=>e===null?'#94a3b8':Math.abs(e)<=tol?'#16a34a':'#dc2626');
+  if(fatChart) fatChart.destroy();
+  const ctx = document.getElementById('fatChart').getContext('2d');
+  fatChart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Q_error (%)', data, backgroundColor:colors, borderColor:colors, borderWidth:1 }] },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{ legend:{display:false}, title:{display:true,text:(currentLang==='en'?'Q_error Chart (±':'Biểu đồ Q_error (±')+tol+'%)',font:{size:12}} },
+      scales:{ y:{ title:{display:true,text:'Q_error (%)'}, min:-(tol+3),max:(tol+3) } }
+    }
+  });
+}
+
+function updateFATSidebar(passCount, totalFilled, maxErr, tol, allFilled) {
+  const allPass = allFilled && passCount===5;
+  const el = document.getElementById('fat-sidebar-status');
+  if(currentLang==='en') {
+    el.innerHTML=`Points measured: <strong>${totalFilled}/5</strong><br/>PASS: <strong style="color:${passCount===totalFilled?'#16a34a':'#dc2626'}">${passCount}/${totalFilled}</strong><br/>Max |Q_error|: <strong>${maxErr.toFixed(2)}%</strong><br/>Verdict: <strong style="color:${allFilled?(allPass?'#16a34a':'#dc2626'):'#64748b'}">${allFilled?(allPass?'✅ PASS':'❌ FAIL'):'Measuring...'}</strong>`;
+  } else {
+    el.innerHTML=`Điểm đã đo: <strong>${totalFilled}/5</strong><br/>PASS: <strong style="color:${passCount===totalFilled?'#16a34a':'#dc2626'}">${passCount}/${totalFilled}</strong><br/>Max |Q_error|: <strong>${maxErr.toFixed(2)}%</strong><br/>Kết luận: <strong style="color:${allFilled?(allPass?'#16a34a':'#dc2626'):'#64748b'}">${allFilled?(allPass?'✅ PASS':'❌ FAIL'):'Đang đo...'}</strong>`;
+  }
+}
+
+// ═══ Q–ΔP Chart → Canvas Image (native Canvas 2D, no Chart.js dependency) ═══
+function buildQdpChartImage() {
+  if(!currentModel) return null;
+  const m = currentModel;
+  const dpCal = parseFloat(document.getElementById('cal-dp').value);
+  if(isNaN(dpCal)||dpCal<=0) return null;
+  const k_cal = m.vnom / Math.sqrt(dpCal);
+
+  const canvas = document.getElementById('qdpChart');
+  const W=600, H=280;
+  canvas.width=W; canvas.height=H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  // Margins
+  const ml=52, mr=20, mt=18, mb=42;
+  const pw=W-ml-mr, ph=H-mt-mb;
+
+  // Curve data
+  const N=60;
+  const qMax = m.vmax * 1.05;
+  const qs=[], dps=[];
+  for(let i=0;i<=N;i++){
+    const q=qMax*i/N;
+    qs.push(q);
+    dps.push((q/k_cal)**2);
+  }
+  const dpMax = Math.max(...dps)*1.08;
+
+  // FAT scatter pts
+  const pts=[];
+  for(let i=0;i<5;i++){
+    const q=parseFloat(document.getElementById('fat-q'+i)?.value);
+    const dp=parseFloat(document.getElementById('fat-dp'+i)?.value);
+    if(!isNaN(q)&&q>0&&!isNaN(dp)&&dp>0) pts.push({q,dp});
+  }
+
+  const toX=q=>ml+pw*(q/qMax);
+  const toY=dp=>mt+ph*(1-dp/dpMax);
+
+  // Background
+  ctx.fillStyle='#f8fafc';
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffffff';
+  ctx.fillRect(ml,mt,pw,ph);
+
+  // Grid lines
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+  const yTicks=5;
+  for(let i=0;i<=yTicks;i++){
+    const y=mt+ph*i/yTicks;
+    ctx.beginPath(); ctx.moveTo(ml,y); ctx.lineTo(ml+pw,y); ctx.stroke();
+  }
+  const xTicks=6;
+  for(let i=0;i<=xTicks;i++){
+    const x=ml+pw*i/xTicks;
+    ctx.beginPath(); ctx.moveTo(x,mt); ctx.lineTo(x,mt+ph); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle='#64748b'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(ml,mt); ctx.lineTo(ml,mt+ph); ctx.lineTo(ml+pw,mt+ph); ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle='#475569'; ctx.font='bold 10px IBM Plex Sans,Arial,sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Flow Q (m³/h)',ml+pw/2,H-6);
+  ctx.save(); ctx.translate(13,mt+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('ΔP_VAV (Pa)',0,0); ctx.restore();
+
+  // Tick values Y
+  ctx.font='9px monospace'; ctx.textAlign='right'; ctx.fillStyle='#64748b';
+  for(let i=0;i<=yTicks;i++){
+    const val=dpMax*(yTicks-i)/yTicks;
+    const y=mt+ph*i/yTicks;
+    ctx.fillText(Math.round(val),ml-4,y+3);
+  }
+  // Tick values X
+  ctx.textAlign='center';
+  for(let i=0;i<=xTicks;i++){
+    const val=qMax*i/xTicks;
+    const x=ml+pw*i/xTicks;
+    ctx.fillText(Math.round(val),x,mt+ph+13);
+  }
+
+  // Curve ΔP = (Q/K)²
+  ctx.strokeStyle='#1a4a8a'; ctx.lineWidth=2.5; ctx.lineJoin='round';
+  ctx.beginPath();
+  qs.forEach((q,i)=>{
+    const x=toX(q), y=toY(dps[i]);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // FAT scatter dots
+  if(pts.length>0){
+    pts.forEach(p=>{
+      const x=toX(p.q), y=toY(p.dp);
+      ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2);
+      ctx.fillStyle='#e8541e'; ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    });
+  }
+
+  // Legend
+  const lx=ml+8, ly=mt+10;
+  ctx.strokeStyle='#1a4a8a'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx+22,ly); ctx.stroke();
+  ctx.fillStyle='#1a4a8a'; ctx.font='9px IBM Plex Sans,Arial'; ctx.textAlign='left';
+  ctx.fillText('ΔP=(Q/K)² [Sau Cal]',lx+26,ly+3);
+  if(pts.length>0){
+    ctx.beginPath(); ctx.arc(lx+11,ly+16,4,0,Math.PI*2);
+    ctx.fillStyle='#e8541e'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle='#e8541e'; ctx.font='9px IBM Plex Sans,Arial';
+    ctx.fillText(`Điểm đo FAT (n=${pts.length})`,lx+26,ly+19);
+  }
+
+  return canvas.toDataURL('image/png');
+}
+
+// ═══ STEP 5: REPORT ═══
+function fillReport() {
+  if(!currentModel) return;
+  const m = currentModel;
+  const g = id => document.getElementById(id)?.value||'—';
+  document.getElementById('rpt-project').textContent=g('project');
+  document.getElementById('rpt-customer').textContent=g('customer');
+  document.getElementById('rpt-tag').textContent=g('device-tag');
+  document.getElementById('rpt-model').textContent=m.key;
+  document.getElementById('rpt-dn').textContent=m.dn;
+  document.getElementById('rpt-sn').textContent=g('actuator-sn');
+  document.getElementById('rpt-fw').textContent=g('firmware-ver');
+  document.getElementById('rpt-bms').textContent=g('bms-type');
+  document.getElementById('rpt-date').textContent=g('testDate');
+  document.getElementById('rpt-tech').textContent=g('technician');
+  document.getElementById('rpt-qa').textContent=g('qa-engineer');
+  document.getElementById('rpt-vnom').textContent=m.vnom+' m³/h';
+  document.getElementById('rpt-vmax').textContent=m.vmax+' m³/h';
+  document.getElementById('rpt-vmin').textContent=m.vmin+' m³/h';
+  const dp=document.getElementById('cal-dp').value;
+  const k=document.getElementById('cal-k').value;
+  document.getElementById('rpt-dp').textContent=dp?dp+' Pa':'—';
+  document.getElementById('rpt-k').textContent=k?k+' m³/h/√Pa':'—';
+  document.getElementById('rpt-cal').textContent=calDone?(currentLang==='en'?'✅ Done':'✅ Đã thực hiện'):(currentLang==='en'?'Not done':'Chưa thực hiện');
+  document.getElementById('rpt-tech-sig').textContent=g('technician');
+  document.getElementById('rpt-qa-sig').textContent=g('qa-engineer');
+  const tol = parseFloat(document.getElementById('tolerance').value)||5;
+  const ptLabels = currentLang==='en'
+    ? ['1 – MAX (100%)', '2 (75%)', '3 (50%)', '4 (25%)', '5 – MIN (V\'min)']
+    : ['1 – MAX (100%)', '2 (75%)', '3 (50%)', '4 (25%)', '5 – MIN (V\'min)'];
+  const tbody = document.getElementById('rpt-fat-tbody');
+  tbody.innerHTML='';
+  let maxErr=0, passCount=0, filledCount=0;
+  for(let i=0;i<5;i++) {
+    const q=parseFloat(document.getElementById('fat-q'+i).value);
+    const sp=window._fatSetpoints?window._fatSetpoints[i]:'—';
+    const dp2=document.getElementById('fat-dp'+i).value||'—';
+    const pos=document.getElementById('fat-pos'+i).value||'—';
+    let err='—', keff='—', res='—', cls='rpt-val';
+    if(!isNaN(q)&&q>0&&!isNaN(sp)) {
+      filledCount++;
+      const e=(q-sp)/sp*100; err=e.toFixed(2)+'%';
+      if(Math.abs(e)>maxErr) maxErr=Math.abs(e);
+      const pass=Math.abs(e)<=tol; if(pass) passCount++;
+      res=pass?'✅ PASS':'❌ FAIL'; cls=pass?'rpt-pass':'rpt-fail';
+      const dp2n=parseFloat(dp2);
+      if(!isNaN(dp2n)&&dp2n>0) keff=(q/Math.sqrt(dp2n)).toFixed(1);
+    }
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="rpt-lbl" style="text-align:center">${ptLabels[i]}</td>
+      <td class="rpt-val" style="text-align:center">${sp}</td>
+      <td class="rpt-val" style="text-align:center">${isNaN(q)?'—':q}</td>
+      <td class="rpt-val" style="text-align:center">${dp2}</td>
+      <td class="rpt-val" style="text-align:center">${pos}</td>
+      <td class="rpt-val" style="text-align:center;color:#16a34a;font-weight:600">${keff}</td>
+      <td class="rpt-val" style="text-align:center">${err}</td>
+      <td class="rpt-val" style="text-align:center">±${tol}%</td>
+      <td class="${cls}" style="text-align:center;font-weight:700">${res}</td>`;
+    tbody.appendChild(tr);
+  }
+  document.getElementById('rpt-maxerr').textContent=maxErr.toFixed(2)+'%';
+  const allPass=filledCount===5&&passCount===5;
+  const vCell=document.getElementById('rpt-verdict-cell');
+  const finalV=document.getElementById('final-verdict-box');
+  if(filledCount===5) {
+    if(allPass) {
+      vCell.className='rpt-pass'; vCell.textContent=currentLang==='en'?'✅ PASS – Unit MEETS FAT requirements, cleared for shipment':'✅ PASS – Thiết bị ĐẠT yêu cầu FAT, được phép xuất xưởng';
+      finalV.className='fat-verdict pass'; finalV.textContent=(currentLang==='en'?'✅ FAT PASS – All 5 points |Q_error| ≤ ±':'✅ FAT PASS – Tất cả 5 điểm |Q_error| ≤ ±')+tol+'%';
+    } else {
+      vCell.className='rpt-fail'; vCell.textContent=currentLang==='en'?'❌ FAIL – Unit does NOT MEET requirements, must NOT ship':'❌ FAIL – Thiết bị KHÔNG ĐẠT, không được xuất xưởng';
+      finalV.className='fat-verdict fail'; finalV.textContent=(currentLang==='en'?'❌ FAT FAIL – Points exceeded ±':'❌ FAT FAIL – Có điểm vượt ±')+tol+'%';
+    }
+  } else {
+    vCell.className='rpt-val'; vCell.textContent=currentLang==='en'?'Insufficient data':'Chưa đủ dữ liệu';
+    finalV.className='fat-verdict pending'; finalV.textContent=currentLang==='en'?'Insufficient FAT data.':'Chưa đủ dữ liệu FAT.';
+  }
+}
+
+// ═══ PROFESSIONAL PDF ═══
+function openPDFPreview() {
+  if(!currentModel) { alert(currentLang==='en'?'No model selected.':'Chưa chọn model.'); return; }
+  fillReport();
+  // Build Q–ΔP chart to canvas, then export as image
+  const qdpImg = buildQdpChartImage();
+  const m = currentModel;
+  const g = id => document.getElementById(id)?.textContent||document.getElementById(id)?.value||'—';
+  const tol = parseFloat(document.getElementById('tolerance').value)||5;
+  const ptLabels = ['1 – MAX (100%)', '2 (75%)', '3 (50%)', '4 (25%)', "5 – MIN (V'min)"];
+  let fatRowsHTML='';
+  let maxErr=0, passCount=0, filledCount=0;
+  for(let i=0;i<5;i++) {
+    const q=parseFloat(document.getElementById('fat-q'+i).value);
+    const sp=window._fatSetpoints?window._fatSetpoints[i]:'—';
+    const dp2=document.getElementById('fat-dp'+i).value||'—';
+    const pos=document.getElementById('fat-pos'+i).value||'—';
+    let err='—', keff='—', res=currentLang==='en'?'—':'—', cls='pdf-pending';
+    if(!isNaN(q)&&q>0&&!isNaN(sp)) {
+      filledCount++;
+      const e=(q-sp)/sp*100; err=e.toFixed(2)+'%';
+      if(Math.abs(e)>maxErr) maxErr=Math.abs(e);
+      const pass=Math.abs(e)<=tol; if(pass) passCount++;
+      res=pass?'✅ PASS':'❌ FAIL'; cls=pass?'pdf-pass':'pdf-fail';
+      const dp2n=parseFloat(dp2);
+      if(!isNaN(dp2n)&&dp2n>0) keff=(q/Math.sqrt(dp2n)).toFixed(1);
+    }
+    fatRowsHTML+=`<tr>
+      <td style="text-align:center">${ptLabels[i]}</td>
+      <td style="text-align:center;font-weight:700">${sp}</td>
+      <td style="text-align:center;font-weight:700">${isNaN(q)?'—':q}</td>
+      <td style="text-align:center">${dp2}</td>
+      <td style="text-align:center">${pos}</td>
+      <td style="text-align:center;color:#16a34a;font-weight:600">${keff}</td>
+      <td style="text-align:center">${err}</td>
+      <td style="text-align:center">±${tol}%</td>
+      <td class="${cls}">${res}</td></tr>`;
+  }
+  const dp=document.getElementById('cal-dp').value;
+  const k=document.getElementById('cal-k').value;
+  const isVI=currentLang==='vi';
+  const pdf=document.getElementById('pdf-root');
+
+  // ── Section D verdict ──
+  const allPass=filledCount===5&&passCount===5;
+  const verdictHTML=filledCount===5
+    ? (allPass
+      ? `<div class="pdf-verdict-pass">✅ FAT PASS – ${isVI?'Tất cả 5 điểm |Q_error| ≤ ±':'All 5 points |Q_error| ≤ ±'}${tol}%</div>`
+      : `<div class="pdf-verdict-fail">❌ FAT FAIL – Max |Q_error| = ${maxErr.toFixed(2)}% &gt; ±${tol}%</div>`)
+    : `<div style="color:#64748b;font-size:11px;padding:6px 0">${isVI?'Chưa đủ dữ liệu FAT':'Insufficient FAT data'}</div>`;
+
+  pdf.innerHTML=`
+<div class="pdf-page">
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="pdf-header">
+    <div class="pdf-header-left">
+      <h1>STARDUCT · ${isVI?'BIÊN BẢN NGHIỆM THU FAT & CALIBRATION':'FAT & CALIBRATION TEST RECORD'}</h1>
+      <p>SD-FAT-LMV-002 Rev B &nbsp;·&nbsp; AHRI 880 &nbsp;·&nbsp; Belimo LMV-BAC-001 &nbsp;·&nbsp; VAV Box SVAV-S</p>
+    </div>
+    <div class="pdf-header-badge">
+      <div class="ver">V10 REV B</div>
+      <div class="cert">AHRI 880 · ISO 9001 · starduct.vn</div>
+    </div>
+  </div>
+
+  <!-- ═══ A: PROJECT INFO ═══ -->
+  <div class="pdf-section-title">A – ${isVI?'THÔNG TIN DỰ ÁN & THIẾT BỊ':'PROJECT & EQUIPMENT INFO'}</div>
+  <table class="pdf-table pdf-info-table">
+    <tr>
+      <td class="pdf-lbl2">${isVI?'Dự án':'Project'}</td><td class="pdf-val2" colspan="3">${document.getElementById('project').value||'—'}</td>
+      <td class="pdf-lbl2">${isVI?'Ngày FAT':'FAT Date'}</td><td class="pdf-val2">${document.getElementById('testDate').value||'—'}</td>
+    </tr>
+    <tr>
+      <td class="pdf-lbl2">${isVI?'Khách hàng':'Customer'}</td><td class="pdf-val2" colspan="3">${document.getElementById('customer').value||'—'}</td>
+      <td class="pdf-lbl2">Tag ${isVI?'thiết bị':'Equip.'}</td><td class="pdf-val2">${document.getElementById('device-tag').value||'—'}</td>
+    </tr>
+    <tr>
+      <td class="pdf-lbl2">Model VAV</td><td class="pdf-val2"><strong>${m.key}</strong></td>
+      <td class="pdf-lbl2">${isVI?'Đường kính':'Inlet'}</td><td class="pdf-val2">${m.dn}</td>
+      <td class="pdf-lbl2">BMS</td><td class="pdf-val2">${document.getElementById('bms-type').value||'—'}</td>
+    </tr>
+    <tr>
+      <td class="pdf-lbl2">Actuator S/N</td><td class="pdf-val2">${document.getElementById('actuator-sn').value||'—'}</td>
+      <td class="pdf-lbl2">Firmware</td><td class="pdf-val2">${document.getElementById('firmware-ver').value||'—'}</td>
+      <td class="pdf-lbl2">${isVI?'Kỹ thuật viên':'Technician'}</td><td class="pdf-val2">${document.getElementById('technician').value||'—'}</td>
+    </tr>
+  </table>
+
+  <!-- ═══ B + CHART side by side ═══ -->
+  <div class="pdf-row2col">
+    <div class="pdf-col-left">
+      <div class="pdf-section-title">B – ${isVI?'THÔNG SỐ & CALIBRATION':'PARAMETERS & CALIBRATION'}</div>
+      <table class="pdf-table">
+        <tr>
+          <td class="pdf-lbl">V'nom</td><td class="pdf-val"><strong>${m.vnom}</strong> m³/h</td>
+          <td class="pdf-lbl">V'max</td><td class="pdf-val"><strong>${m.vmax}</strong> m³/h</td>
+          <td class="pdf-lbl">V'min</td><td class="pdf-val"><strong>${m.vmin}</strong> m³/h</td>
+        </tr>
+      </table>
+      <div class="pdf-cal-box">
+        <div class="pdf-cal-item">
+          <div class="pdf-cal-label">DP @ V'nom_Cal</div>
+          <div class="pdf-cal-value">${dp||'—'} <span style="font-size:12px">Pa</span></div>
+        </div>
+        <div class="pdf-cal-sep"></div>
+        <div class="pdf-cal-item">
+          <div class="pdf-cal-label">K_nom ${isVI?'(Sau Cal)':'(After Cal)'}</div>
+          <div class="pdf-cal-value">${k||'—'} <span style="font-size:10px">m³/h/√Pa</span></div>
+        </div>
+        <div class="pdf-cal-sep"></div>
+        <div class="pdf-cal-item">
+          <div class="pdf-cal-label">${isVI?'Trạng thái':'Cal. Status'}</div>
+          <div style="font-size:13px;font-weight:800;color:${calDone?'#4ade80':'#fbbf24'};margin-top:3px">${calDone?'✅ '+(isVI?'Hoàn thành':'Done'):'⚠ '+(isVI?'Chưa TH':'Pending')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="pdf-col-right">
+      <div class="pdf-section-title">Q – ΔP &nbsp;${isVI?'Đặc Tính Lưu Lượng':'Flow Characteristic'}</div>
+      <div class="pdf-chart-box">
+        ${qdpImg ? `<img src="${qdpImg}" style="width:100%;height:150px;object-fit:contain;display:block"/>` : '<div style="height:120px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:10px">Chưa có dữ liệu</div>'}
+        <div style="text-align:center;font-size:7.5px;color:#64748b;margin-top:3px;font-family:monospace">
+          ΔP=(Q/K_nom)² &nbsp;·&nbsp; <span style="color:#1a4a8a">— ${isVI?'Đặc tính':'Curve'}</span> &nbsp;·&nbsp; <span style="color:#e8541e">● ${isVI?'Điểm đo':'Meas.'}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ C: FAT 5-POINT ═══ -->
+  <div class="pdf-section-title">C – ${isVI?'KẾT QUẢ ĐO FAT 5 ĐIỂM':'5-POINT FAT MEASUREMENT RESULTS'}</div>
+  <table class="pdf-table">
+    <thead><tr>
+      <th style="width:14%">${isVI?'Điểm':'Point'}</th>
+      <th>V'setpoint<br/>(m³/h)</th>
+      <th>Q_actual<br/>(m³/h)</th>
+      <th>dp_actual<br/>(Pa)</th>
+      <th>Damper<br/>(%)</th>
+      <th>K_eff<br/>(m³/h/√Pa)</th>
+      <th>Q_error<br/>(%)</th>
+      <th>${isVI?'Tiêu chí':'Criteria'}</th>
+      <th style="width:9%">${isVI?'Kết quả':'Result'}</th>
+    </tr></thead>
+    <tbody>${fatRowsHTML}</tbody>
+  </table>
+
+  <!-- ═══ D: VERDICT ═══ -->
+  <div class="pdf-section-title">D – ${isVI?'KẾT LUẬN':'CONCLUSION'}</div>
+  <div class="pdf-row2col" style="align-items:center;gap:8px;margin:4px 0 0">
+    <div style="flex:1">${verdictHTML}</div>
+    <table class="pdf-table" style="width:auto;flex-shrink:0;margin:0">
+      <tr>
+        <td class="pdf-lbl" style="white-space:nowrap">Max |Q_error|</td>
+        <td class="pdf-val" style="font-weight:800;color:${allPass?'#14532d':'#991b1b'};white-space:nowrap">${maxErr.toFixed(2)}%</td>
+      </tr>
+      <tr>
+        <td class="pdf-lbl" style="white-space:nowrap">${isVI?'Tiêu chuẩn':'Standard'}</td>
+        <td class="pdf-val" style="white-space:nowrap">AHRI 880 · |Q_error| ≤ ±${tol}%</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ═══ E: SIGN-OFF ═══ -->
+  <div class="pdf-section-title" style="margin-top:6px">E – ${isVI?'CHỮ KÝ XÁC NHẬN':'SIGN-OFF'}</div>
+  <div class="pdf-signrow">
+    <div class="pdf-signbox">
+      <div class="pdf-signbox-title">${isVI?'Kỹ thuật viên FAT':'FAT Technician'}</div>
+      <div class="pdf-signline"></div>
+      <div class="pdf-signname">${document.getElementById('technician').value||'________________________'}</div>
+    </div>
+    <div class="pdf-signbox">
+      <div class="pdf-signbox-title">${isVI?'Bộ phận QC – STARDUCT':'QC Dept – STARDUCT'}</div>
+      <div class="pdf-signline"></div>
+      <div class="pdf-signname">${document.getElementById('qa-engineer').value||'________________________'}</div>
+    </div>
+    <div class="pdf-signbox">
+      <div class="pdf-signbox-title">${isVI?'Khách hàng nghiệm thu':'Customer Representative'}</div>
+      <div class="pdf-signline"></div>
+      <div class="pdf-signname">________________________</div>
+    </div>
+  </div>
+
+  <div class="pdf-footer">
+    STARDUCT · Ngôi Sao Châu Á (NSCA) · starduct.vn &nbsp;·&nbsp; SD-FAT-LMV-002 Rev B &nbsp;·&nbsp; AHRI 880 Certified &nbsp;·&nbsp; Vietnam's First AHRI 880 VAV Manufacturer
+  </div>
+</div>`;
+  window.print();
+}
+
+// ═══ EXPORT CSV ═══
+function exportCSV() {
+  if(!currentModel) { alert(currentLang==='en'?'No model selected.':'Chưa chọn model.'); return; }
+  const m = currentModel;
+  const tol = parseFloat(document.getElementById('tolerance').value)||5;
+  let csv = 'STARDUCT FAT REPORT - SD-FAT-LMV-002 Rev B\n';
+  csv += `Model,${m.key}\nInlet,${m.dn}\nVnom,${m.vnom}\nVmax,${m.vmax}\nVmin,${m.vmin}\n`;
+  csv += `Test Date,${document.getElementById('testDate').value}\n`;
+  csv += `Technician,${document.getElementById('technician').value}\n`;
+  csv += `Customer,${document.getElementById('customer').value}\n`;
+  csv += `dp_Cal_Pa,${document.getElementById('cal-dp').value}\nK_nom,${document.getElementById('cal-k').value}\n\n`;
+  csv += 'Point,Setpoint_m3h,Q_actual_m3h,dp_actual_Pa,Damper_pct,K_eff,Q_error_pct,Pass/Fail\n';
+  const ptLabels=['1_MAX','2_75pct','3_50pct','4_25pct','5_VMIN'];
+  for(let i=0;i<5;i++) {
+    const sp=window._fatSetpoints?window._fatSetpoints[i]:'';
+    const q=document.getElementById('fat-q'+i).value;
+    const dp2=document.getElementById('fat-dp'+i).value;
+    const pos=document.getElementById('fat-pos'+i).value;
+    let err='',keff='',res='';
+    if(q&&sp) {
+      const e=(parseFloat(q)-sp)/sp*100; err=e.toFixed(2);
+      res=Math.abs(e)<=tol?'PASS':'FAIL';
+      const dp2n=parseFloat(dp2);
+      if(!isNaN(dp2n)&&dp2n>0) keff=(parseFloat(q)/Math.sqrt(dp2n)).toFixed(1);
+    }
+    csv+=`${ptLabels[i]},${sp},${q},${dp2},${pos},${keff},${err},${res}\n`;
+  }
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='FAT_'+m.key+'_'+(document.getElementById('testDate').value||'report')+'.csv';
+  a.click();
+}
+
+// ═══ INIT ═══
+document.addEventListener('DOMContentLoaded',()=>{
+  buildChecklist();
+  document.getElementById('testDate').value=new Date().toISOString().split('T')[0];
+});
+</script>
+</body>
+</html>
